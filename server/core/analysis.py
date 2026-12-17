@@ -38,6 +38,22 @@ def sync_skills(researcher, scores):
     ResearcherSkill.objects.bulk_create(rows)
 
 
+def refresh_skills_from_rows(researcher_id):
+    """Keep administrative row edits consistent without external I/O."""
+    with transaction.atomic():
+        researcher = Researcher.objects.select_for_update().filter(pk=researcher_id).first()
+        if researcher is None:
+            return
+        scores = {row.skill.name: row.level for row in researcher.researcher_skills.select_related('skill')}
+        Researcher.objects.filter(pk=researcher_id).update(skills=scores)
+        researcher.skills = scores
+        if scores or (researcher.bio or '').strip():
+            enqueue(researcher, kind='embedding')
+        else:
+            AnalysisJob.objects.filter(researcher=researcher,status='pending').update(status='superseded')
+            Researcher.objects.filter(pk=researcher_id).update(embedding=None,embedding_model='',is_analyzing=False)
+
+
 def process_one():
     # A worker killed during an API request can be recovered after its lease expires.
     AnalysisJob.objects.filter(status='processing', updated_at__lt=timezone.now()-timedelta(minutes=10)).update(status='pending')

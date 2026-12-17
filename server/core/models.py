@@ -1,3 +1,4 @@
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
@@ -311,10 +312,11 @@ class ResearcherSkill(models.Model):
         db_column="skill_id",
     )
 
-    # 🔹 YENİ ALAN: skill seviyesi (1–5 arası gibi düşünebilirsin)
+    # Skill scores share the same 0–100 scale across API, admin and matching.
     level = models.PositiveSmallIntegerField(
-        default=3,
-        help_text="Araştırmacının bu skilldeki seviyesi (1-5 arası)"
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Skill proficiency score from 0 to 100"
     )
 
     class Meta:

@@ -4,7 +4,7 @@
 İncelemedeki sorunları düzelt, eski dummy verileri güvenli temizle ve giriş yapılabilen yeni demo veriler ekle. Kullanıcı kesintiden sonra bu dosyadan devam edilmesini istedi. Önce bu dosyayı ve RECOVERY_RUNBOOK.md'yi oku; çalışmayı sıfırdan başlatma.
 
 ## Son doğrulanmış sonuç
-- 46 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
+- 52 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
 - 5 frontend testi geçti; eşzamanlı token yenileme, başarısız login, sayfalama ve radar normalizasyonu dahil.
 - `npm run lint`, `npm run build`, migration drift kontrolü ve `git diff --check` geçti.
 - Headless Chromium: masaüstü login/radar/öneri, yerel API'ye yetenek kaydı, süresi dolan JWT'nin yenilenmesi, rol kontrolü, dizin/proje detayları ve mobil kayıt geçti. Testler ayrı `/workspace/.academy/e2e-latest.sqlite3` kopyasını kullandı.
@@ -18,7 +18,7 @@
 - [x] Harici AI çağrılarını signal/API save yolundan çıkaran kalıcı AnalysisJob kuyruğu + worker; eski biyografi sonucunun yeniyi ezmesini engelleyen fingerprint.
 - [x] Gerçek model/REST entegrasyonu, vektör doğrulaması ve farklı embedding modellerini karıştırmayan metadata.
 - [x] Migration temiz kurulumunun onarılması; tarihi migration'dan canlı AI çağrısının kaldırılması.
-- [x] 0022–0026: kuyruk, demo provenance, bildirim geçmişini silmeden benzersizlik, phase normalizasyonu ve embedding model bilgisi.
+- [x] 0022–0027: kuyruk, demo provenance, bildirim geçmişini silmeden benzersizlik, phase normalizasyonu ve embedding model bilgisi.
 - [x] Öneri/polling/hata durumlarının arayüze bağlanması; canlıya sabitlenmiş skill API adresinin kaldırılması.
 - [x] Tipler, lint hataları, token refresh, sayfalama, rol kontrolü, eksik grid görseli ve rota bazlı lazy loading.
 - [x] Envanter, onaylı legacy ID kaydı, yedekli demo sıfırlama ve reindex yönetim komutları.
@@ -35,7 +35,7 @@ DATABASE_URL artık ortamda mevcut ve runtime binding ready. Host, kullanıcın�
 Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.” Mevcut Supabase araştırmacı hesaplarının tümü için temizlik yetkisi verilmiştir; yeniden tek tek hesap teyidi isteme. Bağlantı açılınca salt okunur envanterdeki tüm mevcut araştırmacı ID’lerini hedef planına al. Staff/superuser veya domain dışı bağımlılık görülürse erişim sürekliliğini ve yedekleri ayrıca koru. Auth tablosunda araştırmacı profiline bağlanmamış eski hesapları da envanterde ayrıca değerlendir; mevcut legacy kayıt komutu yalnızca verilen araştırmacı köklerini ve onlara bağlı hesapları kapsıyor. Tüm eski hesapları temizleme tamamlandı diye raporlama. Ad/e-posta deseninden tahmin yürütmeye gerek yok. Gerekirse `server/scripts/supabase_inventory.sql` sahibinin Supabase SQL Editor'ünde salt okunur çalıştırılabilir. Çıktı kişisel veri içerir; özel tutulmalı.
 
 ## Dosyalar ve çalışan yerel ortam
-- Repo: `/workspace/REAL-ASSISTANS-FOR-ACADEMY`. Yerel kurtarma dalı: `recovery/secure-academic-workflows` (son commit için `git log -1`). GitHub'a push ve canlı deploy yapılmadı.
+- Repo: `/workspace/REAL-ASSISTANS-FOR-ACADEMY`. Yerel kurtarma dalı: `recovery/secure-academic-workflows` (son commit için `git log -1`). Kurtarma dalı GitHub'a push edildi; main ve canlı deployment değiştirilmedi.
 - Python: `/workspace/.academy/venv/bin/python`; Node 24.
 - Gerçek yerel DB: `/workspace/.academy/recovery.sqlite3`; `research_backend.settings_local` kullan. Ortamdaki canlı DATABASE_URL bu ayarda kullanılmaz.
 - 3 demo hesap + 1 proje; rastgele parolalar `/workspace/.academy/demo-accounts.json`, izin 600, Git dışında. `demo.lead@researchos.example`, `demo.researcher@researchos.example`, `demo.partner@researchos.example`.
@@ -62,3 +62,12 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 - `server/start.sh`: web+worker supervisor, migration read-only gate ve sağlık kontrolü. Yerel süreçte gerçek Gemini işi tamamlandı; eksik migration bulunan DB kopyasında başlangıç güvenli biçimde reddedildi.
 - `server/scripts/supabase_inventory.sql` artık kullanıcı için tek JSON çıktı veren salt okunur envanter. Doğrudan panelde çalıştırılırsa canlı şema hazırlığı ilerleyebilir.
 - Bir sonraki operasyon, erişim yoluna göre bu envanteri almak ve canlı tam yedeği doğrulamaktır. GitHub kurtarma dalı yayımlanacaksa main'e geçme; mevcut kurtarma dalını push et. Main/live deployment yedek ve şema provası tamamlanmadan yapılmadı.
+
+## Kurtarma adımı 3 — yönetici ve eşleştirme tutarlılığı
+- Admin panelinde yetenek ekleme/düzenleme/silme/yeniden adlandırma ve inline kayıtlar da canonical JSON + ilişkisel veriyi birlikte güncelliyor; ağ çağrısı yapmadan embedding işi kuyruğa ekleniyor.
+- Ham AI metadata admin formunda salt okunur; iş birliği onayı admin formundan bağımsız, eksik üyelik oluşturacak şekilde değiştirilemiyor. Proje metni admin'den değişince yeniden analiz kuyruğa alınıyor.
+- 0–100 puan doğrulayıcıları ve açıklaması `0027_alter_researcherskill_level` ile tutarlı; eski değerler körlemesine ölçeklenmedi/silinmedi.
+- Yalnızca farklı bölüm bilgisi, uzmanlık eşleşmesi olmadan aday önerisi üretmiyor; yönetici/boş uzmanlık profilleri önerilmiyor.
+- Temiz Python 3.12 / Django 5.2.20 LTS ortamında 52 backend testi geçti. 0021'den en son migration'a veri koruyan yükseltme testi dinamik son migration'ı kullanıyor.
+- GitHub kurtarma dalı mevcut; main/live değiştirilmedi. İlk canlı adım kullanıcıdan gelecek salt okunur Supabase envanteri veya Render Shell erişimidir.
+- Agent browser üzerinden Supabase sayfası açılmadı ve hesap oturumu yoklanmadı; yalnızca tarayıcı kullanım koşulları okundu. Panelde işlem yapılmış gibi raporlama.

@@ -18,3 +18,8 @@ DATABASES = {
 
 SECRET_KEY = 'test-suite-only-not-for-deployment'
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+# Admin template tests must not depend on a pre-existing collectstatic manifest.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}

@@ -118,6 +118,8 @@ def get_collaboration_suggestions(base_researcher_id: int, limit: int = 5):
         for cand in candidates:
             # cand.skills yerine önceden çektiğimiz all_skills haritasını kullanıyoruz
             cand_skills = all_skills.get(cand.researcher_id, {})
+            if not cand_skills:
+                continue
 
             # --- TAMAMLAYICILIK %50 ---
             comp_score = 0.0
@@ -142,7 +144,7 @@ def get_collaboration_suggestions(base_researcher_id: int, limit: int = 5):
             total_score = (0.5 * norm_comp) + (0.3 * semantic_score) + (0.2 * dept_bonus)
 
             # Eşik değerini düşük tutarak eşleşme şansını artırıyoruz
-            if total_score > 0.05:
+            if total_score > 0.05 and (norm_comp > 0 or semantic_score > 0):
                 suggestions.append({
                     "researcher_id": cand.researcher_id,
                     "full_name": cand.full_name,

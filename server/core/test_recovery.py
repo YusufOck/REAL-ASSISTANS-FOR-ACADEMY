@@ -232,8 +232,8 @@ from django.db.migrations.executor import MigrationExecutor
 class MigrationRecoveryTests(TransactionTestCase):
     def test_existing_messages_survive_upgrade_and_phases_normalize(self):
         previous = [('core', '0021_researcher_is_analyzing')]
-        latest = [('core', '0026_project_embedding_model_researcher_embedding_model')]
         executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes('core')
         executor.migrate(previous)
         try:
             old = executor.loader.project_state(previous).apps
@@ -389,3 +389,78 @@ class AdminRecoveryAccessTests(TestCase):
         response=self.client.get('/admin/')
         self.assertEqual(response.status_code,200)
         self.assertContains(response,'Site administration')
+
+
+class AdminSkillConsistencyTests(TestCase):
+    def setUp(self):
+        from django.test import RequestFactory
+        self.owner=User.objects.create_superuser(username='owner-admin',password='Admin-fixture-94!')
+        self.profile=Researcher.objects.create(full_name='Skill fixture',email='skill@example.invalid')
+        self.skill=Skill.objects.create(name='Python')
+        self.request=RequestFactory().post('/admin/')
+        self.request.user=self.owner
+
+    def test_admin_skill_row_edit_updates_json_and_queues_without_network(self):
+        from django.contrib import admin
+        from types import SimpleNamespace
+        row=ResearcherSkill(researcher=self.profile,skill=self.skill,level=85)
+        with patch('core.services._gemini_request') as api:
+            admin.site._registry[ResearcherSkill].save_model(self.request,row,SimpleNamespace(changed_data=['level']),False)
+            api.assert_not_called()
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.skills,{'Python':85})
+        self.assertEqual(AnalysisJob.objects.get().kind,'embedding')
+
+    def test_admin_skill_rename_keeps_json_keys_consistent(self):
+        from django.contrib import admin
+        from types import SimpleNamespace
+        ResearcherSkill.objects.create(researcher=self.profile,skill=self.skill,level=85)
+        self.skill.name='Python Programming'
+        admin.site._registry[Skill].save_model(self.request,self.skill,SimpleNamespace(changed_data=['name']),True)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.skills,{'Python Programming':85})
+
+    def test_admin_skill_delete_clears_stale_vectors(self):
+        from django.contrib import admin
+        from core.analysis import refresh_skills_from_rows
+        ResearcherSkill.objects.create(researcher=self.profile,skill=self.skill,level=85)
+        refresh_skills_from_rows(self.profile.pk)
+        self.profile.embedding=[1.]*768;self.profile.embedding_model='old-model';self.profile.save()
+        admin.site._registry[Skill].delete_model(self.request,self.skill)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.skills,{})
+        self.assertIsNone(self.profile.embedding)
+        self.assertFalse(AnalysisJob.objects.filter(status='pending').exists())
+
+    def test_skill_admin_form_enforces_same_zero_to_hundred_scale(self):
+        from django.forms import modelform_factory
+        form_class=modelform_factory(ResearcherSkill,fields=['researcher','skill','level'])
+        self.assertFalse(form_class({'researcher':self.profile.pk,'skill':self.skill.pk,'level':101}).is_valid())
+        self.assertTrue(form_class({'researcher':self.profile.pk,'skill':self.skill.pk,'level':85}).is_valid())
+
+    def test_department_difference_alone_never_creates_a_recommendation(self):
+        from core.services import get_collaboration_suggestions
+        self.profile.skills={'Python':20};self.profile.department=Department.objects.create(name='First');self.profile.save()
+        other=Researcher.objects.create(full_name='Unknown expertise',email='unknown@example.invalid',department=Department.objects.create(name='Second'))
+        self.assertEqual(get_collaboration_suggestions(self.profile.pk),[])
+        other.skills={'Rust':90};other.save()
+        self.assertEqual(get_collaboration_suggestions(self.profile.pk),[])
+
+    def test_researcher_admin_inline_updates_the_canonical_skill_state(self):
+        from django.utils import timezone
+        self.client.force_login(self.owner)
+        now=timezone.now()
+        payload={
+            'full_name':self.profile.full_name,'email':self.profile.email,'role':'student','title':'','bio':'',
+            'created_at_0':now.strftime('%Y-%m-%d'),'created_at_1':now.strftime('%H:%M:%S'),
+            'researcher_skills-TOTAL_FORMS':'1','researcher_skills-INITIAL_FORMS':'0',
+            'researcher_skills-MIN_NUM_FORMS':'0','researcher_skills-MAX_NUM_FORMS':'1000',
+            'researcher_skills-0-researcher':str(self.profile.pk),'researcher_skills-0-skill':str(self.skill.pk),
+            'researcher_skills-0-level':'80','_save':'Save',
+        }
+        response=self.client.post(f'/admin/core/researcher/{self.profile.pk}/change/',payload)
+        self.assertEqual(response.status_code,302)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.skills,{'Python':80})
+        self.assertEqual(ResearcherSkill.objects.get(researcher=self.profile).level,80)
+        self.assertEqual(AnalysisJob.objects.get().kind,'embedding')
