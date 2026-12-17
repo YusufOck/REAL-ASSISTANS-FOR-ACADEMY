@@ -278,3 +278,114 @@ class LegacyDemoSafetyTests(TestCase):
             call_command('register_legacy_demo',researcher_ids=str(reviewed.pk),apply=True,stdout=StringIO())
         self.assertFalse(DemoDataset.objects.exists())
         self.assertEqual(Researcher.objects.count(),2)
+
+
+class AllAccountRecoveryTests(TestCase):
+    def setUp(self):
+        from django.contrib.admin.models import LogEntry, ADDITION
+        from django.contrib.contenttypes.models import ContentType
+        from django.contrib.auth.models import Group
+        from core.models import FundingAgency, FundingAgencyGrant
+        self.owner = User.objects.create_superuser(username='old-owner', email='old-owner@example.invalid', password='Old-fixture-owner-89!')
+        self.orphan = User.objects.create_user(username='old-unlinked', password='Old-unlinked-89!')
+        self.profile = Researcher.objects.create(user=self.owner, full_name='Old fixture', email='old-owner@example.invalid')
+        self.project = Project.objects.create(pi=self.profile, title='Old fixture project')
+        self.agency = FundingAgency.objects.create(name='Preserved reference agency')
+        FundingAgencyGrant.objects.create(project=self.project, funding_agency=self.agency, amount=500)
+        self.group = Group.objects.create(name='Preserved reference group')
+        self.owner.groups.add(self.group)
+        LogEntry.objects.log_action(user_id=self.owner.pk, content_type_id=ContentType.objects.get_for_model(Project).pk, object_id=str(self.project.pk), object_repr='Old fixture project', action_flag=ADDITION)
+
+    def test_all_account_dry_run_does_not_change_or_register_anything(self):
+        from django.core.management import call_command
+        from io import StringIO
+        from core.models import DemoDataset
+        call_command('register_legacy_demo', all_accounts_confirmed=True, stdout=StringIO())
+        self.assertEqual(User.objects.count(),2)
+        self.assertFalse(DemoDataset.objects.exists())
+
+    def test_scoped_ids_still_refuse_staff(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from io import StringIO
+        with self.assertRaises(CommandError):
+            call_command('register_legacy_demo', researcher_ids=str(self.profile.pk), apply=True, stdout=StringIO())
+
+    def test_all_account_reset_preserves_admin_access_and_backup_restores_originals(self):
+        import json, tempfile
+        from pathlib import Path
+        from io import StringIO
+        from django.core.management import call_command
+        from django.contrib.admin.models import LogEntry
+        from django.contrib.auth.models import Group
+        from core.models import DemoDataset, FundingAgency, FundingAgencyGrant
+        from core.management.commands.demo_data import DELETE_ORDER
+        old_user_ids = set(User.objects.values_list('pk',flat=True))
+        call_command('register_legacy_demo', all_accounts_confirmed=True, apply=True, stdout=StringIO())
+        self.assertEqual(set(DemoDataset.objects.get().records['auth.User']),old_user_ids)
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)
+            call_command('demo_data', apply=True, reset=True, backup_dir=str(path/'backup'), credentials_file=str(path/'credentials.json'), stdout=StringIO())
+            self.assertFalse(User.objects.filter(pk__in=old_user_ids).exists())
+            self.assertEqual(User.objects.count(),4)
+            credentials=json.loads((path/'credentials.json').read_text())['accounts']
+            admin=next(account for account in credentials if account['is_staff'])
+            replacement=User.objects.get(username=admin['email'])
+            self.assertTrue(replacement.is_superuser)
+            self.assertTrue(replacement.check_password(admin['password']))
+            self.assertTrue(Group.objects.filter(pk=self.group.pk).exists())
+            self.assertTrue(FundingAgency.objects.filter(pk=self.agency.pk).exists())
+            backups=list((path/'backup').glob('*.json'))
+            self.assertEqual(len(backups),1)
+            self.assertEqual(backups[0].stat().st_mode & 0o777, 0o600)
+            # Rehearse rollback only inside the isolated test DB: remove the new
+            # registered dataset, restore its predecessor, then verify real links.
+            from django.apps import apps
+            current=DemoDataset.objects.get()
+            for label in DELETE_ORDER:
+                apps.get_model(label).objects.filter(pk__in=current.records.get(label,[])).delete()
+            current.delete()
+            call_command('loaddata',str(backups[0]),stdout=StringIO())
+            self.assertEqual(set(User.objects.values_list('pk',flat=True)),old_user_ids)
+            restored=User.objects.get(pk=self.owner.pk)
+            self.assertTrue(restored.check_password('Old-fixture-owner-89!'))
+            self.assertTrue(restored.groups.filter(pk=self.group.pk).exists())
+            self.assertEqual(Project.objects.get().pi_id,self.profile.pk)
+            self.assertEqual(FundingAgencyGrant.objects.get().project_id,self.project.pk)
+            self.assertEqual(LogEntry.objects.get().user_id,self.owner.pk)
+
+    def test_inventory_contains_unlinked_accounts_but_never_passwords(self):
+        import json,tempfile
+        from pathlib import Path
+        from io import StringIO
+        from django.core.management import call_command
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'inventory.json'
+            call_command('database_inventory',output=str(path),stdout=StringIO())
+            payload=path.read_text();data=json.loads(payload)
+            self.assertEqual(len(data['auth_accounts']),2)
+            self.assertNotIn(self.owner.password,payload)
+            self.assertNotIn('password',data['auth_accounts'][0])
+
+
+class HealthCheckTests(TestCase):
+    def test_health_checks_database_without_authentication(self):
+        response=self.client.get('/health/')
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json(),{'status':'ok'})
+
+    def test_unavailable_database_has_no_connection_details_in_response(self):
+        from django.db import OperationalError
+        with patch('research_backend.health.connection.cursor',side_effect=OperationalError('private database details')):
+            response=self.client.get('/health/')
+        self.assertEqual(response.status_code,503)
+        self.assertEqual(response.json(),{'status':'unavailable'})
+
+
+class AdminRecoveryAccessTests(TestCase):
+    def test_staff_can_sign_in_to_admin_after_framework_upgrade(self):
+        User.objects.create_superuser(username='admin-fixture',password='Admin-fixture-94!')
+        self.assertTrue(self.client.login(username='admin-fixture',password='Admin-fixture-94!'))
+        response=self.client.get('/admin/')
+        self.assertEqual(response.status_code,200)
+        self.assertContains(response,'Site administration')

@@ -18,6 +18,10 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 # --- CORE SECRETS (.env üzerinden) ---
 SECRET_KEY = os.getenv('SECRET_KEY')
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 
 # --- NETWORK SECURITY ---
@@ -120,7 +124,8 @@ DATABASES = {
 # 🛠️ MOTOR SEVİYESİNDE SSL: 
 # 'server didn't return client encoding' hatalarının kesin çözümüdür.
 DATABASES['default']['OPTIONS'] = {
-    'sslmode': 'require',
+    'sslmode': 'verify-full',
+    'sslrootcert': os.getenv('PGSSLROOTCERT', '/etc/ssl/certs/ca-certificates.crt'),
 }
 
 # Password validation
@@ -140,7 +145,10 @@ USE_TZ = True
 # Static files (Whitenoise entegrasyonu korunmuştur)
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

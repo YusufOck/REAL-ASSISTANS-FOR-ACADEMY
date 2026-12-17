@@ -12,3 +12,7 @@ if not key_path.exists():
 SECRET_KEY = key_path.read_text().strip()
 DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': os.getenv('LOCAL_DATABASE_PATH', str(local_dir / 'development.sqlite3'))}}
 DEBUG = True
+
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False
+SECURE_HSTS_SECONDS = 0

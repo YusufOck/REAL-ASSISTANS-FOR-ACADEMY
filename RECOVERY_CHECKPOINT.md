@@ -4,7 +4,7 @@
 İncelemedeki sorunları düzelt, eski dummy verileri güvenli temizle ve giriş yapılabilen yeni demo veriler ekle. Kullanıcı kesintiden sonra bu dosyadan devam edilmesini istedi. Önce bu dosyayı ve RECOVERY_RUNBOOK.md'yi oku; çalışmayı sıfırdan başlatma.
 
 ## Son doğrulanmış sonuç
-- 39 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
+- 46 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
 - 5 frontend testi geçti; eşzamanlı token yenileme, başarısız login, sayfalama ve radar normalizasyonu dahil.
 - `npm run lint`, `npm run build`, migration drift kontrolü ve `git diff --check` geçti.
 - Headless Chromium: masaüstü login/radar/öneri, yerel API'ye yetenek kaydı, süresi dolan JWT'nin yenilenmesi, rol kontrolü, dizin/proje detayları ve mobil kayıt geçti. Testler ayrı `/workspace/.academy/e2e-latest.sqlite3` kopyasını kullandı.
@@ -51,3 +51,14 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 3. Ağ erişimi sağlanınca `database_inventory` ile özel envanter al; gerçek şema ve migration geçmişini karşılaştır. Üretim migration'larını staging kopyasında ve yedekle doğrula.
 4. Kullanıcının tüm hesapların dummy olduğu onayına dayanarak envanterden çıkarılan tam ID kümesiyle `register_legacy_demo` dry run; dış referans/staff engellerini kaldırma.
 5. Kayıt listesi/yedekler doğrulanınca `demo_data --reset` çalıştır; yeni hesapların giriş ve uçtan uca ekip akışını doğrula. Canlıya deployment ancak veri/şema hazırlığı tamamlandıktan sonra yapılmalı.
+
+## Kurtarma adımı 2 — son ekler
+- Canlı proxy durumundan kök neden doğrulandı: PostgreSQL TCP kapalı (`enabled=false`), provider ve domain grant yok. DNS denemelerini aynı şartlarla tekrarlamak çözüm değil.
+- Kullanıcıya Render Shell / Supabase SQL Editor / TCP-VPN erişim yolları soruldu; henüz cevap yok. Bu kullanıcıdan yeni bir hesap-silme teyidi istemek değildir. Tüm hesapların dummy olduğu önceki onay geçerlidir.
+- `register_legacy_demo --all-accounts-confirmed` eklendi: profili olmayan auth hesapları, eski staff/superuser ve bağlı admin günlüklerini de dondurur. Dar ID kapsamı hâlâ staff kayıtlarını reddeder.
+- Eski kümede staff varsa `demo_data --reset` yeni erişilebilir yönetici oluşturur. Parola dosyası özeldir. Yedek artık ilk oluşturulduğu anda 600 izinlidir.
+- Yedekten gerçek rollback testi geçti: orijinal kullanıcı parolası/grup/proje/fon/admin günlüğü geri yüklendi. Bunlar izole test DB'sindeydi; canlıya dokunulmadı.
+- Django 4.2.16 -> 5.2.20 LTS. Yeni dependency seti temiz venv'de 33 paket; kullanılmayan Google SDK deklarasyonları kaldırıldı. STORAGES ayarı güncellendi; admin erişimi testi geçti.
+- `server/start.sh`: web+worker supervisor, migration read-only gate ve sağlık kontrolü. Yerel süreçte gerçek Gemini işi tamamlandı; eksik migration bulunan DB kopyasında başlangıç güvenli biçimde reddedildi.
+- `server/scripts/supabase_inventory.sql` artık kullanıcı için tek JSON çıktı veren salt okunur envanter. Doğrudan panelde çalıştırılırsa canlı şema hazırlığı ilerleyebilir.
+- Bir sonraki operasyon, erişim yoluna göre bu envanteri almak ve canlı tam yedeği doğrulamaktır. GitHub kurtarma dalı yayımlanacaksa main'e geçme; mevcut kurtarma dalını push et. Main/live deployment yedek ve şema provası tamamlanmadan yapılmadı.

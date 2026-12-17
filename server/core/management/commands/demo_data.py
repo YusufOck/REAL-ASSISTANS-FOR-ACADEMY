@@ -13,7 +13,7 @@ from django.utils import timezone
 from core.models import DemoDataset, Department, Project, ProjectResearcher, Researcher, ResearcherSkill, Skill
 
 NAME = 'researchos-demo-v1'
-DELETE_ORDER = ['core.AnalysisJob', 'core.Notification', 'core.CollaborationRequest', 'core.AuthorPublication', 'core.Publication', 'core.FundingAgencyGrant', 'core.ProjectResearcher', 'core.Project', 'core.ResearcherSkill', 'core.EntityTag', 'core.Researcher', 'auth.User', 'core.Department', 'core.Skill', 'core.Tag', 'core.FundingAgency']
+DELETE_ORDER = ['admin.LogEntry', 'core.AnalysisJob', 'core.Notification', 'core.CollaborationRequest', 'core.AuthorPublication', 'core.Publication', 'core.FundingAgencyGrant', 'core.ProjectResearcher', 'core.Project', 'core.ResearcherSkill', 'core.EntityTag', 'core.Researcher', 'auth.User', 'core.Department', 'core.Skill', 'core.Tag', 'core.FundingAgency']
 
 
 def preflight(records):
@@ -61,6 +61,7 @@ class Command(BaseCommand):
         if credentials_path.exists():
             raise CommandError('Credentials file already exists; choose a new path to preserve it.')
         credentials_path.parent.mkdir(parents=True, exist_ok=True)
+        include_admin = False
         credentials=[]
         records={}
         def remember(obj):
@@ -82,6 +83,7 @@ class Command(BaseCommand):
                     # profiles; profile edits and AI jobs may have replaced their IDs.
                     from django.db.models import Q
                     from core.models import AnalysisJob, EntityTag, Notification
+                    include_admin = User.objects.filter(pk__in=existing.records.get('auth.User', [])).filter(Q(is_staff=True) | Q(is_superuser=True)).exists()
                     roots = existing.records.get('core.Researcher', [])
                     projects = existing.records.get('core.Project', [])
                     existing.records['core.ResearcherSkill'] = list(ResearcherSkill.objects.filter(researcher_id__in=roots).values_list('pk',flat=True))
@@ -100,8 +102,11 @@ class Command(BaseCommand):
                     restored=list(serializers.deserialize('json',payload))
                     if len(restored)!=len(objects):raise CommandError('Backup validation failed.')
                     backup=backup_dir/f'demo-{timezone.now().strftime("%Y%m%dT%H%M%S%f")}.json'
-                    with backup.open('x') as out:out.write(payload)
-                    backup.chmod(0o600)
+                    backup_fd = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                    with os.fdopen(backup_fd, 'w') as out:
+                        out.write(payload)
+                        out.flush()
+                        os.fsync(out.fileno())
                     if hashlib.sha256(backup.read_bytes()).hexdigest()!=hashlib.sha256(payload.encode()).hexdigest():raise CommandError('Backup checksum verification failed.')
                     for label in DELETE_ORDER:
                         apps.get_model(label).objects.filter(pk__in=existing.records.get(label, [])).delete()
@@ -109,19 +114,22 @@ class Command(BaseCommand):
                     self.stdout.write('Verified demo backup: '+str(backup))
                 departments=[remember(Department.objects.create(name='Demo Robotics',code='DEMO-ROB')),remember(Department.objects.create(name='Demo Environmental Science',code='DEMO-ENV'))]
                 profiles=[('lead','Demo Project Lead','academician',{'Python':90,'Robotics':85}),('researcher','Demo Researcher','student',{'Python':35,'Machine Learning':80}),('partner','Demo Environmental Partner','academician',{'Python':85,'Remote Sensing':90})]
+                if include_admin:
+                    profiles.append(('owner', 'Recovery Administrator', 'academician', {}))
                 researchers=[]
                 for i,(slug,full_name,role,scores) in enumerate(profiles):
                     email=f'demo.{slug}@researchos.example'
                     if User.objects.filter(username=email).exists() or Researcher.objects.filter(email=email).exists():raise CommandError('Demo identity collision with unregistered records; refusing overwrite.')
                     password=secrets.token_urlsafe(24)
-                    user=remember(User.objects.create_user(username=email,email=email,password=password))
+                    create_user = User.objects.create_superuser if slug == 'owner' else User.objects.create_user
+                    user=remember(create_user(username=email,email=email,password=password))
                     researcher=remember(Researcher.objects.create(user=user,full_name=full_name,email=email,role=role,department=departments[1 if i==2 else 0],bio='Fictional demo researcher using ' + ', '.join(scores) + ' for academic research and environmental monitoring.',skills=scores))
                     researchers.append(researcher)
                     for skill_name,score in scores.items():
                         skill,created=Skill.objects.get_or_create(name=skill_name)
                         if created:remember(skill)
                         remember(ResearcherSkill.objects.create(researcher=researcher,skill=skill,level=score))
-                    credentials.append({'email':email,'password':password,'role':role})
+                    credentials.append({'email':email,'password':password,'role':role,'is_staff':user.is_staff})
                 project=remember(Project.objects.create(title='Demo: Wildfire Monitoring',summary='Demonstration of interdisciplinary academic collaboration.',requirements='Python, Robotics, Remote Sensing',pi=researchers[0],department=departments[0],phase='PLANNING'))
                 remember(ProjectResearcher.objects.create(project=project,researcher=researchers[1],role='Researcher',joined_at=timezone.now().date()))
                 DemoDataset.objects.create(name=NAME,records=records)

@@ -29,9 +29,14 @@ class Command(BaseCommand):
                         if table not in available:continue
                         data['columns'][table]=[col.name for col in connection.introspection.get_table_description(cur,table)]
                         cur.execute('SELECT count(*) FROM '+connection.ops.quote_name(table));data['counts'][table]=cur.fetchone()[0]
+                    if 'auth_user' in available:
+                        cur.execute('SELECT id, username, email, is_staff, is_superuser FROM auth_user ORDER BY id')
+                        data['auth_accounts']=[dict(zip(('id','username','email','is_staff','is_superuser'),row)) for row in cur.fetchall()]
                     if 'researcher' in available:
-                        cur.execute('SELECT researcher_id, full_name, email, user_id FROM researcher ORDER BY researcher_id')
-                        data['researchers']=[dict(zip(('researcher_id','full_name','email','user_id'),row)) for row in cur.fetchall()]
+                        columns=[name for name in ('researcher_id','full_name','email','user_id') if name in data['columns']['researcher']]
+                        if columns:
+                            cur.execute('SELECT '+', '.join(connection.ops.quote_name(name) for name in columns)+' FROM researcher')
+                            data['researchers']=[dict(zip(columns,row)) for row in cur.fetchall()]
                     if 'django_migrations' in available:
                         cur.execute("SELECT name FROM django_migrations WHERE app=%s ORDER BY name",['core'])
                         data['core_migrations']=[row[0] for row in cur.fetchall()]

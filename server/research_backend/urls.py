@@ -1,3 +1,4 @@
+from .health import health
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
@@ -12,6 +13,7 @@ from drf_spectacular.views import (
 )
 
 urlpatterns = [
+    path('health/', health, name='health'),
     # Anasayfayı direkt dokümantasyona yönlendir
     path('', RedirectView.as_view(url='/api/docs/', permanent=False)),
 
