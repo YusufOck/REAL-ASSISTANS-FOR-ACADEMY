@@ -20,7 +20,7 @@ export const buttonVariants = cva(
       },
       size: {
         // 🚀 MÜHÜR: Mobil için minimum 44px (h-11) kuralı uygulandı
-        default: "h-11 px-5 py-2 md:h-12 md:px-6", 
+        default: "h-11 px-5 py-2 md:h-12 md:px-6",
         sm: "h-9 rounded-lg px-3 text-xs md:h-10",
         lg: "h-14 rounded-2xl px-10 text-base md:h-16",
         icon: "h-11 w-11 md:h-12 md:w-12", // İkon butonları artık mobilde daha kolay basılabilir
@@ -32,4 +32,3 @@ export const buttonVariants = cva(
     },
   }
 )
-
