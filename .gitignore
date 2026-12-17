@@ -64,3 +64,5 @@ Render/Vercel artifacts
 
 .render/
 .vercel/
+# Local development credentials and database state
+server/.local/

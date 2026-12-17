@@ -1,17 +1,19 @@
+import type { ProjectRecord } from "@/types"
+import { errorDetail } from "@/lib/api"
 // src/components/ui/ProjectDetailModal.tsx
 import { useState, useEffect } from "react"
 import { X, Calendar, Wallet, UserPlus, Info, Building2, ShieldCheck, Loader2 } from "lucide-react"
 import ProjectSuggestionsModal from "./ProjectSuggestionsModal"
 import { api } from "@/lib/api"
 
-export default function ProjectDetailModal({ project, onClose, onUpdate }: any) {
+export default function ProjectDetailModal({ project, onClose, onUpdate }: { project: ProjectRecord; onClose: () => void; onUpdate: () => void }) {
   const [phase, setPhase] = useState(project.phase?.toUpperCase() || 'PLANNING')
   const [showSuggestions, setShowSuggestions] = useState(false)
-  
+
   const [myId, setMyId] = useState<number | null>(null)
   const [checkingAuth, setCheckingAuth] = useState(true)
 
-  const members = project.members || [] 
+  const members = project.members || []
   const fundingList = project.funding || []
 
   useEffect(() => {
@@ -34,13 +36,13 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
     if (!isPI) return;
     try {
       const uppercasePhase = newPhase.toUpperCase()
-      await api.patch(`/projects/${project.project_id}/`, { 
-        phase: uppercasePhase 
+      await api.patch(`/projects/${project.project_id}/`, {
+        phase: uppercasePhase
       })
       setPhase(uppercasePhase)
       onUpdate()
-    } catch (err: any) { 
-      console.error("Status update failed:", err.response?.data || err.message) 
+    } catch (err: unknown) {
+      console.error("Status update failed:", errorDetail(err, "Status update failed"))
     }
   }
 
@@ -48,7 +50,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
     // 🚀 MÜHÜR: Mobilde padding (p-2), masaüstünde (p-4)
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 md:p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
       <div className="w-full max-w-2xl bg-[#0f172a] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-        
+
         {/* Header Section - Padding responsive yapıldı */}
         <div className="p-5 md:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
           <div className="space-y-1 min-w-0 flex-1">
@@ -67,7 +69,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
 
         {/* CONTENT - Max-height ve kaydırma alanı mobilde optimize edildi */}
         <div className="p-5 md:p-8 space-y-6 md:space-y-8 max-h-[85vh] md:max-h-[80vh] overflow-y-auto custom-scrollbar">
-          
+
           {/* Project Summary */}
           <div className="p-5 md:p-6 bg-white/[0.02] border border-white/5 rounded-2xl md:rounded-3xl space-y-3">
              <div className="flex items-center gap-2 text-[8px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">
@@ -99,7 +101,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
             <div className="space-y-3">
               <p className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Institutional Support</p>
               <div className="grid grid-cols-1 gap-2">
-                {fundingList.map((f: any, idx: number) => (
+                {fundingList.map((f, idx: number) => (
                   <div key={idx} className="flex justify-between items-center p-3 md:p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-xl md:rounded-2xl">
                     <div className="flex items-center gap-3 min-w-0">
                       <Building2 className="w-4 h-4 md:w-5 md:h-5 text-emerald-400 shrink-0" />
@@ -117,12 +119,13 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
             <p className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Operational Status</p>
             <div className={`flex flex-wrap sm:flex-nowrap gap-2 p-1.5 bg-white/5 rounded-2xl md:rounded-[2rem] ${!isPI ? 'opacity-50 pointer-events-none' : ''}`}>
               {['PLANNING', 'ACTIVE', 'COMPLETED'].map(p => (
-                <button 
+                <button
                   key={p}
+                  disabled={!isPI || checkingAuth}
                   onClick={() => updatePhase(p)}
                   className={`flex-1 min-w-[80px] py-2.5 md:py-3 rounded-xl md:rounded-[1.5rem] text-[8px] md:text-[10px] font-black uppercase transition-all ${
-                    phase === p 
-                    ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' 
+                    phase === p
+                    ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
                     : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
                   }`}
                 >
@@ -137,7 +140,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
           <div className="space-y-4">
             <p className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Project Crew</p>
             <div className="space-y-2">
-              {members.length > 0 ? members.map((m: any, idx: number) => (
+              {members.length > 0 ? members.map((m, idx: number) => (
                 <div key={idx} className="flex justify-between items-center p-3 md:p-4 bg-white/[0.02] border border-white/5 rounded-xl md:rounded-2xl group transition-all">
                    <div className="flex items-center gap-3 min-w-0">
                       <div className="h-7 w-7 md:h-8 md:w-8 rounded-lg md:rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-[10px] md:text-xs font-black shrink-0">
@@ -164,7 +167,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
                   <Loader2 className="w-5 h-5 md:w-6 md:h-6 animate-spin text-indigo-500" />
               </div>
             ) : isPI ? (
-              <button 
+              <button
                 onClick={() => setShowSuggestions(true)}
                 className="w-full h-14 md:h-16 rounded-[1.25rem] md:rounded-[1.5rem] bg-indigo-500/10 hover:bg-indigo-500 text-indigo-400 hover:text-white border border-indigo-500/20 font-black text-[10px] md:text-xs tracking-widest transition-all flex items-center justify-center gap-2 active:scale-95 shadow-xl"
               >
@@ -180,10 +183,9 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: any) 
       </div>
 
       {showSuggestions && (
-        <ProjectSuggestionsModal 
-          project={project} 
-          onClose={() => setShowSuggestions(false)} 
-          onAdded={onUpdate} 
+        <ProjectSuggestionsModal
+          project={project}
+          onClose={() => setShowSuggestions(false)}
         />
       )}
     </div>

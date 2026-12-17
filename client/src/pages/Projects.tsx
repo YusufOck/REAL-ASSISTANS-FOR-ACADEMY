@@ -1,47 +1,60 @@
-import { useState, useEffect, useRef } from "react"
+import type { ProjectRecord } from "@/types"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { Plus, LayoutGrid, FolderKanban, Loader2, ArrowLeft, User, Menu } from "lucide-react" // 🚀 Menu eklendi
 import { useNavigate, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
 import { Button } from "@/components/ui/button"
 import CreateProjectModal from "@/components/ui/CreateProjectModal"
 import ProjectDetailModal from "@/components/ui/ProjectDetailModal"
-import { api } from "@/lib/api" 
+import { api } from "@/lib/api"
 
 export default function Projects() {
-  const [projects, setProjects] = useState([])
+  const [projects, setProjects] = useState<ProjectRecord[]>([])
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [selectedProject, setSelectedProject] = useState<any>(null)
-  
+  const [selectedProject, setSelectedProject] = useState<ProjectRecord | null>(null)
+
   const navigate = useNavigate()
-  const isFetching = useRef(false);
+  const requestSequence = useRef(0);
 
   // 🚀 MÜHÜR: Layout'tan gelen mobil menü kontrolü
   const { setIsMobileMenuOpen } = useOutletContext<{ setIsMobileMenuOpen: (v: boolean) => void }>();
 
   // 🛡️ MANTIK KORUNDU: Fetch Projects
-  const fetchProjects = async () => {
-    if (isFetching.current) return; 
-    isFetching.current = true;
-    setLoading(true);
+  const fetchProjects = useCallback(async (quiet = false) => {
+    const sequence = ++requestSequence.current;
+    if (!quiet) setLoading(true);
 
     try {
-      const res = await api.get("/projects/"); 
+      const res = await api.get(`/projects/?page=${page}`);
+      if (sequence !== requestSequence.current) return;
       setProjects(res.data.results || []);
-    } catch (err) { 
-      console.error("Projects could not be loaded to the station:", err) 
+      setSelectedProject(current => current ? res.data.results.find((project: ProjectRecord) => project.project_id === current.project_id) || current : null);
+      setTotalPages(Math.max(1, Math.ceil(res.data.count / 10)));
+      setError('');
+    } catch (err) {
+      console.error("Projects could not be loaded to the station:", err)
+      setError('Projects could not be loaded. Please retry.')
     } finally {
-      setLoading(false);
-      isFetching.current = false;
+      if (sequence === requestSequence.current) setLoading(false);
     }
-  }
+  }, [page])
 
-  useEffect(() => { 
-    fetchProjects() 
-  }, [])
+  useEffect(() => {
+    fetchProjects()
+  }, [fetchProjects])
+
+  useEffect(() => {
+    if (!projects.some(project => project.analysis_status === 'pending' || project.analysis_status === 'processing')) return;
+    const timer = window.setInterval(() => { void fetchProjects(true); }, 3000);
+    return () => window.clearInterval(timer);
+  }, [projects, fetchProjects]);
 
   return (
     <div className="p-4 md:p-8 space-y-6 md:space-y-8 animate-in fade-in duration-500 bg-[#0b1020] min-h-screen text-slate-100 flex-1 overflow-y-auto custom-scrollbar">
-      
+
       {/* HEADER ACTION BAR: Back Button & Menu Trigger */}
       <div className="flex justify-between items-center">
         <Button
@@ -59,7 +72,7 @@ export default function Projects() {
         </Button>
 
         {/* 🚀 MÜHÜR: Mobilde görünen Hamburger Menü Butonu */}
-        <button 
+        <button
           onClick={() => setIsMobileMenuOpen(true)}
           className="md:hidden p-4 bg-white/5 rounded-2xl border border-white/10 text-indigo-300 active:scale-95 transition-all shadow-lg"
         >
@@ -78,8 +91,8 @@ export default function Projects() {
              <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Active Operations Under AI Surveillance</p>
           </div>
         </div>
-        
-        <Button 
+
+        <Button
           onClick={() => setShowCreateModal(true)}
           className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-2xl md:rounded-[1.5rem] bg-indigo-500 hover:bg-indigo-600 text-white font-black shadow-lg shadow-indigo-500/20 transition-all active:scale-95 border-b-4 border-indigo-700 text-xs md:text-sm uppercase tracking-[0.2em]"
         >
@@ -95,8 +108,8 @@ export default function Projects() {
         </div>
       ) : projects.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-          {projects.map((proj: any) => (
-            <div 
+          {projects.map((proj) => (
+            <div
               key={proj.project_id}
               onClick={() => setSelectedProject(proj)}
               className="group p-6 md:p-8 bg-white/[0.03] border border-white/5 rounded-[2rem] md:rounded-[3rem] hover:border-indigo-500/30 hover:bg-white/[0.05] transition-all cursor-pointer relative overflow-hidden shadow-2xl active:scale-[0.98]"
@@ -104,7 +117,7 @@ export default function Projects() {
               <div className="absolute -top-4 -right-4 p-4 md:p-6 opacity-5 group-hover:opacity-10 group-hover:rotate-12 transition-all">
                 <FolderKanban className="w-24 h-24 md:w-32 md:h-32" />
               </div>
-              
+
               <div className="relative z-10 space-y-4 md:space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
                   <User className="w-3 h-3 text-indigo-400" />
@@ -138,18 +151,24 @@ export default function Projects() {
         </div>
       )}
 
+      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {totalPages > 1 && <div className="flex gap-4 items-center">
+        <Button disabled={page === 1 || loading} onClick={() => setPage(page - 1)}>Previous</Button>
+        <span>{page} / {totalPages}</span>
+        <Button disabled={page === totalPages || loading} onClick={() => setPage(page + 1)}>Next</Button>
+      </div>}
       {/* Modals */}
       {showCreateModal && (
-        <CreateProjectModal 
-          onClose={() => { setShowCreateModal(false); fetchProjects(); }} 
+        <CreateProjectModal
+          onClose={() => { setShowCreateModal(false); fetchProjects(); }}
         />
       )}
-      
+
       {selectedProject && (
-        <ProjectDetailModal 
-          project={selectedProject} 
-          onClose={() => setSelectedProject(null)} 
-          onUpdate={fetchProjects} 
+        <ProjectDetailModal
+          project={selectedProject}
+          onClose={() => setSelectedProject(null)}
+          onUpdate={fetchProjects}
         />
       )}
     </div>

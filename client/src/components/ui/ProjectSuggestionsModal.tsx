@@ -1,45 +1,38 @@
+import type { ProjectRecord, Recommendation } from "@/types"
 import { useState, useEffect } from "react"
-import { X, Sparkles, UserSearch, BrainCircuit } from "lucide-react" 
-import { useNavigate } from "react-router-dom" 
+import { X, Sparkles, UserSearch, BrainCircuit } from "lucide-react"
+import { useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
 
-export default function ProjectSuggestionsModal({ project, onClose }: any) {
-  const [suggestions, setSuggestions] = useState([])
+export default function ProjectSuggestionsModal({ project, onClose }: { project: ProjectRecord; onClose: () => void }) {
+  const [suggestions, setSuggestions] = useState<Recommendation[]>([])
+  const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 
-  // 🛡️ MANTIK KORUNDU: AI Öneri Motoru Tetikleyici
-  const fetchSuggestions = async () => {
-    setLoading(true)
-    try {
-      const res = await api.get(`/projects/${project.project_id}/suggestions/`)
-      setSuggestions(res.data)
-    } catch (err) { 
-      console.error("Could not fetch suggestions", err) 
-    }
-    setLoading(false)
-  }
-
-  useEffect(() => { 
-    if (project?.project_id) {
-      fetchSuggestions(); 
-    }
-  }, [project.project_id]); 
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get<Recommendation[]>(`/projects/${project.project_id}/suggestions/`, { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) { setSuggestions(data); setError(''); } })
+      .catch(() => { if (!controller.signal.aborted) setError('Recommendations could not be loaded. Close and retry.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [project.project_id, project.analysis_status]);
 
   const handleViewProfile = (rid: number) => {
-    onClose() 
-    navigate(`/researcher/${rid}`) 
+    onClose()
+    navigate(`/researcher/${rid}`)
   }
 
-  const filteredSuggestions = suggestions.filter((s: any) => 
-    !project.members?.some((m: any) => m.researcher_id === s.researcher_id)
+  const filteredSuggestions = suggestions.filter((s) =>
+    !project.members?.some((m) => m.researcher_id === s.researcher_id)
   );
 
   return (
     // 🚀 MÜHÜR: Responsive Padding
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-2 md:p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
       <div className="w-full max-w-md bg-[#0f172a] border border-white/10 rounded-[2rem] md:rounded-[3rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
-        
+
         {/* Header - Padding Responsive yapıldı */}
         <div className="p-5 md:p-6 border-b border-white/5 flex justify-between items-center bg-indigo-500/5 shrink-0">
           <div className="flex items-center gap-2">
@@ -60,13 +53,13 @@ export default function ProjectSuggestionsModal({ project, onClose }: any) {
           </div>
 
           <div className="space-y-3">
-            {loading ? (
+            {project.analysis_status && project.analysis_status !== 'completed' ? <p role="status" className="text-amber-300">{project.analysis_status === 'failed' ? project.analysis_error || 'Project analysis failed. Previous data was preserved.' : 'Project analysis is not ready yet. Please check again shortly.'}</p> : error ? <p role="alert" className="text-amber-300">{error}</p> : loading ? (
               <div className="py-16 md:py-20 flex flex-col items-center gap-3 opacity-50">
                 <Sparkles className="animate-spin text-indigo-500 w-6 h-6" />
                 <p className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">Algorithm Analyzing...</p>
               </div>
-            ) : filteredSuggestions.length > 0 ? ( 
-              filteredSuggestions.map((s: any) => ( 
+            ) : filteredSuggestions.length > 0 ? (
+              filteredSuggestions.map((s) => (
                 <div key={s.researcher_id} className="p-4 md:p-5 bg-white/[0.03] border border-white/5 rounded-2xl md:rounded-[2rem] hover:border-indigo-500/30 transition-all flex justify-between items-center group">
                   <div className="space-y-1 min-w-0 flex-1">
                     <p className="font-black text-white text-xs md:text-sm tracking-tight truncate">{s.full_name}</p>
@@ -80,7 +73,7 @@ export default function ProjectSuggestionsModal({ project, onClose }: any) {
                     </div>
                   </div>
 
-                  <button 
+                  <button
                     onClick={() => handleViewProfile(s.researcher_id)}
                     className="h-9 w-9 md:h-10 md:w-10 rounded-xl bg-white/5 hover:bg-indigo-500 text-slate-400 hover:text-white flex items-center justify-center transition-all group-hover:scale-110 shadow-lg shrink-0 ml-3"
                     title="View Profile"

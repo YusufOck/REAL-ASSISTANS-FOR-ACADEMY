@@ -1,5 +1,8 @@
 # core/tests.py
 
+from unittest.mock import patch
+from django.contrib.auth.models import User
+from core.analysis import process_one
 from django.test import TestCase
 from rest_framework.test import APITestCase, APIClient
 from rest_framework import status
@@ -75,7 +78,11 @@ class BaseAPITestCase(APITestCase):
             bio="Database systems, web development, UAV.",
         )
 
-       
+
+
+        self.researcher_ali.user = User.objects.create_user(username='ali', password='Test-login-89!')
+        self.researcher_ali.save()
+        self.client.force_authenticate(self.researcher_ali.user)
 
         # NOT: ResearcherSkill modeli ORM'de yoksa, skill ilişkilerini
         # sadece API ile (/api/researchers/{id}/skills/) test edeceğiz.
@@ -95,6 +102,7 @@ class ResearcherOnboardAPITests(BaseAPITestCase):
 
         payload = {
             "full_name": "New AI Collaborator",
+            "password": "New-collab-test-89!",
             "email": "ai.collab@example.com",
             "department_id": self.dept_ceng.department_id,
             "title": "Res. Asst.",
@@ -112,10 +120,9 @@ class ResearcherOnboardAPITests(BaseAPITestCase):
         )
 
         data = response.data
-        self.assertIn("new_researcher", data, "Onboard cevabında 'new_researcher' alanı yok.")
-        self.assertIn("collaboration_suggestions", data, "Onboard cevabında 'collaboration_suggestions' alanı yok.")
-
-        new_id = data["new_researcher"]["id"]
+        new_id = data['id']
+        with patch('core.services.analyze_skills_with_gemini', return_value=({'Python': 80}, '')), patch('core.services.generate_embedding', return_value=[1.0] * 768):
+            self.assertTrue(process_one())
         self.assertTrue(
             Researcher.objects.filter(researcher_id=new_id).exists(),
             "Onboard sonrası Researcher veritabanına eklenmemiş gibi görünüyor.",
@@ -192,7 +199,7 @@ class ResearcherCollaborationSuggestionTests(BaseAPITestCase):
                     msg=f"Öneri kaydında '{key}' alanı yok. Cevap: {sample}",
                 )
             self.assertIn(
-                "reasons",
+                "match_reasons",
                 sample,
                 msg=f"Öneri kaydında 'reasons' alanı yok. Cevap: {sample}",
             )
@@ -246,7 +253,7 @@ class DashboardAPITests(BaseAPITestCase):
         self.project = Project.objects.create(
             title="UAV Fire Detection",
             summary="Test project for dashboard.",
-            status="active",
+            phase="ACTIVE",
             start_date=timezone.now().date(),
             end_date=None,
             department=self.dept_ceng,

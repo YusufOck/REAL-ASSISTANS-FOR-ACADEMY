@@ -1,21 +1,9 @@
 from django.db import migrations
 
 def force_populate_embeddings(apps, schema_editor):
-    Researcher = apps.get_model('core', 'Researcher')
-    from core.services import generate_embedding
-    
-    # Sadece NULL olanları değil, biyografisi olan HERKESİ güncelle
-    researchers = Researcher.objects.filter(bio__isnull=False)
-    
-    for r in researchers:
-        print(f"🔄 CANLI SİSTEM GÜNCELLENİYOR: {r.full_name}")
-        try:
-            vector = generate_embedding(r.bio)
-            if vector:
-                r.embedding = vector
-                r.save()
-        except Exception as e:
-            print(f"⚠️ {r.full_name} için hata: {e}")
+    # Historical migrations must not call a live external AI service.
+    # Reindexing is handled explicitly by the durable analysis worker.
+    pass
 
 class Migration(migrations.Migration):
     dependencies = [

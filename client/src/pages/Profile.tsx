@@ -1,3 +1,5 @@
+import type { ResearcherProfile } from "@/types"
+import { errorDetail } from "@/lib/api"
 import {
   useEffect,
   useState,
@@ -7,7 +9,7 @@ import {
 } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
 import { authService } from "@/services/authService"
-import { api } from "@/lib/api"
+import { getAll } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -32,16 +34,6 @@ import {
   ChevronDown,
   Menu, // 🚀 Menu eklendi
 } from "lucide-react"
-
-interface ResearcherProfile {
-  researcher_id: number
-  full_name: string
-  email: string
-  title: string | null
-  bio: string | null
-  department: number | null
-  role: string
-}
 
 interface Department {
   department_id: number
@@ -73,14 +65,14 @@ export default function Profile() {
     try {
       const [profileData, deptResponse] = await Promise.all([
         authService.getProfile(),
-        api.get("/departments/"),
+        getAll<{ department_id: number; name: string }>("/departments/"),
       ])
 
       setProfile(profileData)
       setInitialBio(profileData.bio)
 
-      const raw = deptResponse.data
-      setDepartments(Array.isArray(raw) ? raw : raw?.results || [])
+      const raw = deptResponse
+      setDepartments(raw)
     } catch {
       toast.error("Failed to load profile data.")
     } finally {
@@ -122,8 +114,8 @@ export default function Profile() {
 
       toast.success("Profile updated successfully.")
       setTimeout(() => navigate("/dashboard"), 900)
-    } catch (error: any) {
-      toast.error(error.response?.data?.detail || "Update failed.")
+    } catch (error: unknown) {
+      toast.error(errorDetail(error, "Update failed."))
     } finally {
       setSaving(false)
     }
@@ -148,7 +140,7 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-[#0b1020] text-slate-100 px-4 py-6 md:py-12 flex-1 overflow-y-auto custom-scrollbar">
       <div className="max-w-2xl mx-auto space-y-6">
-        
+
         {/* HEADER BAR: 🚀 MÜHÜR: Hamburger Menü ve Geri Butonu */}
         <div className="flex justify-between items-center mb-6">
           <Button
@@ -161,7 +153,7 @@ export default function Profile() {
           </Button>
 
           {/* Mobil Menü Butonu */}
-          <button 
+          <button
             onClick={() => setIsMobileMenuOpen(true)}
             className="md:hidden p-3 bg-white/5 rounded-xl border border-white/10 text-indigo-300 active:scale-95 transition-all shadow-lg"
           >
@@ -203,7 +195,7 @@ export default function Profile() {
                   <div className="relative group">
                     <GraduationCap className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-400/60 group-focus-within:text-indigo-400 transition-colors" />
                     <select
-                      id="role"
+                      id="role" disabled title="Role changes require an administrator"
                       value={profile.role}
                       onChange={handleInputChange}
                       className="w-full h-12 bg-white/[0.05] border border-white/10 rounded-xl px-10 text-xs md:text-sm text-white focus:ring-2 focus:ring-indigo-500/20 outline-none appearance-none cursor-pointer font-bold transition-all"
@@ -263,7 +255,7 @@ export default function Profile() {
                     Research Biography (AI Analysis Vector)
                   </Label>
                   <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-md font-black tracking-widest uppercase italic">
-                    AI Index Ready
+                    {profile.analysis_status === 'completed' ? 'AI Index Ready' : profile.analysis_status === 'failed' ? 'Analysis failed' : profile.analysis_status === 'pending' || profile.analysis_status === 'processing' ? 'Analysis pending' : 'Not analyzed'}
                   </span>
                 </div>
                 <Textarea

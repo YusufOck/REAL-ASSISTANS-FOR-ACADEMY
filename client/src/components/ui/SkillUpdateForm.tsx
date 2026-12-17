@@ -1,9 +1,11 @@
+import { normalizeSkills } from "@/lib/skills";
+import { api } from "@/lib/api";
 import React, { useEffect, useMemo, useState } from "react";
 import { Save, Loader2, RefreshCw, AlertCircle, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 interface SkillUpdateFormProps {
-  initialSkills: any;
+  initialSkills: unknown;
   onUpdateSuccess: () => void;
   onSkillsChange?: (skills: Record<string, number>) => void;
 }
@@ -20,56 +22,27 @@ const SkillUpdateForm: React.FC<SkillUpdateFormProps> = ({
 
   // 🛡️ MANTIK KORUNDU: Data sanity check
   useEffect(() => {
-    if (!initialSkills) return;
-
-    if (Array.isArray(initialSkills)) {
-      const actualObject = initialSkills.find(
-        (item) => typeof item === "object" && item && !Array.isArray(item)
-      );
-      setSkills(actualObject || {});
-      onSkillsChange?.(actualObject || {});
-    } else if (typeof initialSkills === "object") {
-      setSkills(initialSkills);
-      onSkillsChange?.(initialSkills);
-    }
-  }, [initialSkills]);
+    const normalized = normalizeSkills(initialSkills);
+    setSkills(normalized);
+  }, [initialSkills, onSkillsChange]);
 
   const entries = useMemo(() => {
     return Object.entries(skills || {}).sort((a, b) => a[0].localeCompare(b[0]));
   }, [skills]);
 
   const updateSkill = (skillName: string, nextValue: number) => {
-    setSkills((prev) => {
-      const next = { ...prev, [skillName]: clamp(nextValue) };
-      onSkillsChange?.(next); 
-      return next;
-    });
+    const next = { ...skills, [skillName]: clamp(nextValue) };
+    setSkills(next);
+    onSkillsChange?.(next);
   };
 
   // 🛡️ MANTIK KORUNDU: API Submit logic
   const handleSubmit = async () => {
     setIsUpdating(true);
-    const token = localStorage.getItem("accessToken");
-
     try {
-      const response = await fetch(
-        "https://real-assistans-for-academy-cbun.onrender.com/api/researchers/me/",
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ skills }),
-        }
-      );
-
-      if (response.ok) {
-        toast.success("Skills updated. Radar synchronized.");
-        onUpdateSuccess();
-      } else {
-        toast.error("Server rejected the update.");
-      }
+      await api.patch('/researchers/me/', { skills });
+      toast.success("Skills updated. Radar synchronized.");
+      onUpdateSuccess();
     } catch {
       toast.error("Update failed.");
     } finally {
@@ -80,7 +53,7 @@ const SkillUpdateForm: React.FC<SkillUpdateFormProps> = ({
   return (
     // 🚀 MÜHÜR: Padding mobilde daraltıldı
     <div className="bg-white/[0.05] backdrop-blur-xl border border-white/10 rounded-[2rem] p-4 md:p-6 shadow-2xl h-full flex flex-col">
-      
+
       {/* Header - Daha esnek hale getirildi */}
       <div className="flex items-center justify-between pb-4 border-b border-white/10 shrink-0">
         <h3 className="text-xs md:text-sm font-black text-slate-100 flex items-center gap-2 uppercase tracking-widest italic">

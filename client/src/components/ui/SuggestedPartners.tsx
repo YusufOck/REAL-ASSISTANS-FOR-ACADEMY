@@ -1,6 +1,6 @@
+import { useNavigate } from "react-router-dom";
 import React from "react";
 import { UserPlus, Star, Award, BrainCircuit, ChevronRight } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 
 interface Suggestion {
   researcher_id: number;
@@ -39,7 +39,7 @@ const SuggestedPartners: React.FC<SuggestedPartnersProps> = ({ suggestions }) =>
         </div>
 
         <button
-          type="button"
+          type="button" onClick={() => navigate('/users')}
           className="text-[10px] md:text-xs font-black text-slate-500 hover:text-indigo-400 flex items-center gap-1 transition-all active:scale-95 uppercase tracking-widest"
         >
           View All <ChevronRight className="w-3 h-3 md:w-4 md:h-4" />

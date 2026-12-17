@@ -15,3 +15,6 @@ DATABASES = {
 # gibi bir yapı kurup burada:
 # import os
 # os.environ["AI_AVAILABLE"] = "false"
+
+SECRET_KEY = 'test-suite-only-not-for-deployment'
+PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

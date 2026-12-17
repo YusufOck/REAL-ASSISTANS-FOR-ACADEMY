@@ -1,22 +1,26 @@
+import type { ReactNode } from "react"
 // src/components/Sidebar.tsx
 import { Link, useNavigate } from "react-router-dom"
 import { authService } from "@/services/authService"
-import { 
-  Atom, LayoutDashboard, FolderKanban, Users, Settings, LogOut, X 
+import {
+  Atom, LayoutDashboard, FolderKanban, Users, Settings, LogOut, X
 } from "lucide-react"
 
-export default function Sidebar({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (v: boolean) => void }) {
-  const navigate = useNavigate()
-
-  const NavItem = ({ icon, label, to }: { icon: any, label: string, to: string }) => (
-    <Link 
-      to={to} 
+  function NavItem({ icon, label, to }: { icon: ReactNode, label: string, to: string }) { return (
+    <Link
+      to={to}
       className="w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all border border-transparent text-slate-400 hover:border-white/10 hover:bg-white/[0.05] hover:text-white"
     >
       <span className="text-slate-500">{icon}</span>
       <span className="text-[10px] font-black uppercase tracking-[0.2em]">{label}</span>
     </Link>
   )
+
+}
+
+export default function Sidebar({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (v: boolean) => void }) {
+  const navigate = useNavigate()
+
 
   return (
     <>
@@ -43,7 +47,7 @@ export default function Sidebar({ isOpen, setIsOpen }: { isOpen: boolean, setIsO
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           <NavItem icon={<LayoutDashboard size={18} />} label="Dashboard" to="/dashboard" />
           <NavItem icon={<FolderKanban size={18} />} label="Project" to="/projects" />
-          <NavItem icon={<Users size={18} />} label="Users" to="/users" /> 
+          <NavItem icon={<Users size={18} />} label="Users" to="/users" />
           <NavItem icon={<Settings size={18} />} label="Settings" to="/profile" />
         </nav>
 

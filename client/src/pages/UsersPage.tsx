@@ -1,13 +1,13 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 import { useNavigate, useSearchParams, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
-import { api } from "@/lib/api"
-import { 
-  Search, ChevronRight, ArrowLeft, Loader2, 
+import { api, getAll } from "@/lib/api"
+import {
+  Search, ChevronRight, ArrowLeft, Loader2,
   Filter, Check, ChevronLeft, ShieldCheck, Menu // 🚀 Menu eklendi
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-let isMetaDataCached = false;
+
 
 interface Researcher {
   researcher_id: number;
@@ -32,7 +32,7 @@ export default function UsersPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [loading, setLoading] = useState(true)
-  
+
   // 🚀 MÜHÜR: Layout'tan gelen mobil menü kontrolü
   const { setIsMobileMenuOpen } = useOutletContext<{ setIsMobileMenuOpen: (v: boolean) => void }>();
 
@@ -47,7 +47,7 @@ export default function UsersPage() {
   const [departments, setDepartments] = useState<Department[]>([])
   const [allSkills, setAllSkills] = useState<Skill[]>([])
   const [myId, setMyId] = useState<number | null>(null)
-  
+
   const [currentPage, setCurrentPage] = useState(Number(searchParams.get("page")) || 1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
@@ -57,35 +57,35 @@ export default function UsersPage() {
 
   // 🛡️ MANTIK KORUNDU: URL Sync & Fetch Logic
   useEffect(() => {
-    const params: any = {};
+    const params: Record<string, string> = {};
     if (search) params.search = search;
     if (selectedDept) params.department = selectedDept;
     if (selectedRole) params.role = selectedRole;
     if (selectedSkills.length > 0) params.skills = selectedSkills.join(",");
     if (currentPage > 1) params.page = currentPage.toString();
-    
+
     setSearchParams(params, { replace: true });
   }, [search, selectedDept, selectedRole, selectedSkills, currentPage, setSearchParams]);
 
   useEffect(() => {
     const fetchInitialData = async () => {
-      if (isMetaDataCached && departments.length > 0) return;
+
       try {
         const [dRes, sRes, meRes] = await Promise.all([
-          api.get("/departments/"),
-          api.get("/skills/"),
+          getAll<Department>("/departments/"),
+          getAll<Skill>("/skills/"),
           api.get("/researchers/me/")
         ]);
-        setDepartments(dRes.data.results || dRes.data);
-        setAllSkills(sRes.data.results || sRes.data);
+        setDepartments(dRes);
+        setAllSkills(sRes);
         setMyId(meRes.data.researcher_id);
-        isMetaDataCached = true;
+
       } catch (e) { console.error(e); }
     };
     fetchInitialData();
-  }, [departments.length]);
+  }, []);
 
-  const fetchUsers = async (page: number) => {
+  const fetchUsers = useCallback(async (page: number) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -101,16 +101,16 @@ export default function UsersPage() {
       setUsers(res.data.results || []);
       setTotalCount(res.data.count || res.data.results.length);
       setTotalPages(Math.ceil((res.data.count || res.data.results.length) / 10) || 1);
-    } catch (e: any) { 
-      if (e.name === 'CanceledError') return;
+    } catch (e: unknown) {
+      if (e instanceof Error && e.name === 'CanceledError') return;
       setUsers([]);
     } finally { if (!controller.signal.aborted) setLoading(false); }
-  };
+  }, [search, selectedDept, selectedRole, selectedSkills]);
 
   useEffect(() => {
-    const timeout = setTimeout(() => fetchUsers(currentPage), 600); 
+    const timeout = setTimeout(() => fetchUsers(currentPage), 600);
     return () => clearTimeout(timeout);
-  }, [search, selectedDept, selectedRole, selectedSkills, currentPage]);
+  }, [fetchUsers, currentPage]);
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -124,12 +124,12 @@ export default function UsersPage() {
 
   return (
     <div className="min-h-screen bg-[#0b1020] text-slate-100 p-4 md:p-8 space-y-6 md:space-y-10 font-sans animate-in fade-in duration-500 flex-1 overflow-y-auto custom-scrollbar">
-      
+
       {/* HEADER SECTION - 🚀 MÜHÜR: Hamburger Menü Entegrasyonu */}
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div className="flex items-center gap-4 md:gap-5 w-full lg:w-auto">
           {/* Mobil Menü Butonu */}
-          <button 
+          <button
             onClick={() => setIsMobileMenuOpen(true)}
             className="md:hidden p-4 bg-white/5 rounded-2xl border border-white/10 text-indigo-300 active:scale-95 transition-all shadow-lg shrink-0"
           >
@@ -149,15 +149,15 @@ export default function UsersPage() {
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 md:gap-4 w-full lg:w-auto">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-            <input 
-              value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter by name..." 
+            <input
+              value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+              placeholder="Filter by name..."
               className="bg-white/5 border border-white/10 rounded-2xl py-3 pl-11 pr-4 outline-none focus:ring-2 ring-indigo-500/25 w-full text-sm transition-all shadow-inner placeholder:text-slate-600"
             />
           </div>
 
           <div className="grid grid-cols-2 sm:flex gap-3 w-full sm:w-auto">
-            <select 
+            <select
               value={selectedDept} onChange={(e) => { setSelectedDept(e.target.value); setCurrentPage(1); }}
               className="bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-xs md:text-sm outline-none focus:ring-2 ring-indigo-500/25 cursor-pointer flex-1 sm:min-w-[160px] font-bold"
             >
@@ -167,7 +167,7 @@ export default function UsersPage() {
               ))}
             </select>
 
-            <select 
+            <select
               value={selectedRole} onChange={(e) => { setSelectedRole(e.target.value); setCurrentPage(1); }}
               className="bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-xs md:text-sm outline-none focus:ring-2 ring-indigo-500/25 cursor-pointer flex-1 sm:min-w-[140px] font-bold"
             >
@@ -182,7 +182,7 @@ export default function UsersPage() {
               <Filter className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-[10px] font-black uppercase tracking-widest">Skills ({selectedSkills.length})</span>
             </Button>
-            
+
             {showSkillDropdown && (
               <div className="absolute top-full right-0 mt-3 w-full sm:w-72 bg-[#0f172a] border border-white/10 rounded-3xl shadow-2xl z-50 p-4 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200">
                 <div className="max-h-60 overflow-y-auto custom-scrollbar space-y-1 pr-1">
@@ -201,7 +201,7 @@ export default function UsersPage() {
 
       {/* CONTENT AREA */}
       <div className="max-w-7xl mx-auto rounded-[2.5rem] md:rounded-[3rem] border border-white/10 bg-white/[0.02] overflow-hidden shadow-2xl backdrop-blur-sm">
-        
+
         {loading ? (
           <div className="p-24 md:p-32 text-center flex flex-col items-center gap-4">
             <Loader2 className="animate-spin text-indigo-400 w-10 h-10 md:w-12 md:h-12" />
@@ -278,7 +278,7 @@ export default function UsersPage() {
                       </div>
                       {isMe && <span className="text-[8px] bg-indigo-500 text-white px-2 py-0.5 rounded-md font-black">YOU</span>}
                     </div>
-                    
+
                     <div className="grid grid-cols-2 gap-2 text-center">
                       <div className="bg-white/5 p-3 rounded-xl border border-white/5">
                         <p className="text-[7px] font-black text-slate-600 uppercase mb-1 tracking-widest">Unit</p>

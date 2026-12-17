@@ -13,6 +13,8 @@ from rest_framework_simplejwt.views import (
 # 🛡️ MÜHÜR: 'django import views' satırını sildik ve buraya NotificationViewSet'i ekledik
 from .views import (
     RegisterView,
+    NetworkViewSet,
+    DashboardViewSet,
     DepartmentViewSet,
     ResearcherViewSet,
     ProjectViewSet,
@@ -40,11 +42,14 @@ router.register(r'skills', SkillViewSet, basename='skill')
 # 🛰️ BİLDİRİM HATTI: Artık hata vermeden otonom olarak çalışacak
 router.register(r'notifications', NotificationViewSet, basename='notifications')
 
+router.register(r'network', NetworkViewSet, basename='network')
+router.register(r'dashboard', DashboardViewSet, basename='dashboard')
+
 # 4. URL Yolları
 urlpatterns = [
     # --- AUTH (KİMLİK DOĞRULAMA) ---
     path('register/', RegisterView.as_view(), name='register'),
-    
+
     # Giriş Yap (Token Al)
     path('token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),

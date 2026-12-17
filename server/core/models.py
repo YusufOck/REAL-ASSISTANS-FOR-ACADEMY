@@ -14,7 +14,7 @@ class Department(models.Model):
 
     class Meta:
         db_table = 'department'
-        
+
         unique_together = (('name', 'faculty'),)
 
     def __str__(self):
@@ -25,10 +25,10 @@ class Researcher(models.Model):
     # Temel Kimlik Bilgileri
     researcher_id = models.AutoField(primary_key=True)
     user = models.OneToOneField(
-        User, 
-        on_delete=models.SET_NULL, 
-        null=True, 
-        blank=True, 
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         db_column='user_id'
     )
     full_name = models.CharField(max_length=150)
@@ -45,19 +45,20 @@ class Researcher(models.Model):
         blank=True,
         related_name='researchers',
     )
-    
+
     # İçerik ve AI Verileri
     bio = models.TextField(null=True, blank=True)
     skills = models.JSONField(default=dict, blank=True, null=True)
-    
+
     # --- KRİTİK EKSİK: AI VECTOR EMBEDDING ---
     # Gemini'den gelen 768 veya 1536 boyutlu vektörleri burada saklayacağız.
     #
     embedding = models.JSONField(null=True, blank=True)
+    embedding_model = models.CharField(max_length=100, blank=True, default='')
     # 🚀 YENİ MÜHÜR: Önerileri burada saklayarak GET hızını milisaniyelere düşüreceğiz.
     suggestions_json = models.JSONField(default=list, blank=True)
     # -----------------------------------------
-    
+
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -73,21 +74,22 @@ class Project(models.Model):
     ('PLANNING', 'Planning'),
     ('ACTIVE', 'Active'),
     ('COMPLETED', 'Completed'),
-    ]   
+    ]
 
     project_id = models.AutoField(primary_key=True)
     title = models.CharField(max_length=255)
     summary = models.TextField(null=True, blank=True)
-    
+
     # 🚀 YENİ: Profesyonel Gereksinimler ve Bütçe
-    requirements = models.TextField(null=True, blank=True) 
+    requirements = models.TextField(null=True, blank=True)
     estimated_budget = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
 
     # 🔄 GÜNCELLEME: Status yerine dinamik Phase
-    phase = models.CharField(max_length=20, choices=PHASE_CHOICES, default='planning')
-    
+    phase = models.CharField(max_length=20, choices=PHASE_CHOICES, default='PLANNING')
+
     # 🛰️ AI MÜHÜRÜ: Proje gereksinimlerinin vektör karşılığı
-    embedding = models.JSONField(null=True, blank=True) 
+    embedding = models.JSONField(null=True, blank=True)
+    embedding_model = models.CharField(max_length=100, blank=True, default='')
 
     # Diğer alanlar (pi, department, dates...) aynı kalıyor
     pi = models.ForeignKey('Researcher', on_delete=models.PROTECT, db_column='pi_id', related_name='projects_as_pi')
@@ -98,14 +100,14 @@ class Project(models.Model):
     search_vector = SearchVectorField(null=True, blank=True)
     class Meta:
         db_table = 'project'
-       
+
 
     def __str__(self):
         return self.title
 
 
 class ProjectResearcher(models.Model):
-    id = models.AutoField(primary_key=True) 
+    id = models.AutoField(primary_key=True)
 
     project = models.ForeignKey(
         "Project",
@@ -124,7 +126,7 @@ class ProjectResearcher(models.Model):
         blank=True,
         help_text="Projede üstlendiği rol (PI, co-author, researcher vs.)"
     )
-    
+
     # Bu alanlar veritabanında var, modelde de kesin olmalı
     contribution_pct = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     joined_at = models.DateField(null=True, blank=True)
@@ -177,7 +179,7 @@ class Publication(models.Model):
 
     class Meta:
         db_table = 'publication'
-        
+
 
     def __str__(self):
         return self.title
@@ -214,7 +216,7 @@ class FundingAgency(models.Model):
 
     class Meta:
         db_table = 'funding_agency'
-        
+
 
     def __str__(self):
         return self.name
@@ -245,7 +247,7 @@ class FundingAgencyGrant(models.Model):
 
     class Meta:
         db_table = 'funding_agency_grant'
-        
+
         unique_together = (('project', 'funding_agency', 'program_name'),)
 
     def __str__(self):
@@ -255,10 +257,10 @@ class FundingAgencyGrant(models.Model):
 class Tag(models.Model):
     tag_id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=100, unique=True)
-    
+
     class Meta:
         db_table = 'tag'
-       
+
 
     def __str__(self):
         return self.name
@@ -277,7 +279,7 @@ class EntityTag(models.Model):
 
     class Meta:
         db_table = 'entity_tag'
-        
+
         unique_together = (('entity_type', 'entity_id', 'tag'),)
 
     def __str__(self):
@@ -290,7 +292,7 @@ class Skill(models.Model):
 
     class Meta:
         db_table = 'skill'
-        
+
 
     def __str__(self):
         return self.name
@@ -334,19 +336,19 @@ class CollaborationRequest(models.Model):
     )
 
     request_id = models.AutoField(primary_key=True)
-    
+
     # İlişkiler
     sender = models.ForeignKey('Researcher', on_delete=models.CASCADE, related_name='sent_requests')
     receiver = models.ForeignKey('Researcher', on_delete=models.CASCADE, related_name='received_requests')
     project = models.ForeignKey('Project', on_delete=models.CASCADE, related_name='collaboration_requests')
-    
+
     # Durum Bilgileri
     request_type = models.CharField(max_length=20, choices=REQUEST_TYPES)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-    
+
     # --- MESAJ ALANLARI ---
     message = models.TextField(null=True, blank=True, help_text="İsteği gönderen kişinin notu")
-    
+
     # YENİ EKLENEN ALAN: Cevaplayan kişinin mesajı
     response_message = models.TextField(null=True, blank=True, help_text="İsteği kabul/red eden kişinin notu")
     # ----------------------
@@ -360,7 +362,7 @@ class CollaborationRequest(models.Model):
 
     def __str__(self):
         return f"{self.sender} -> {self.receiver} ({self.status})"
-    
+
 
 # ---------------------------------------------------------
 # 🔔 BİLDİRİM VE İLETİŞİM SİSTEMİ (Mühürlenmiş Versiyon)
@@ -369,11 +371,12 @@ class CollaborationRequest(models.Model):
 class Notification(models.Model):
     notification_id = models.AutoField(primary_key=True)
     recipient = models.ForeignKey(Researcher, on_delete=models.CASCADE, related_name='notifications')
-    
+
     # 🛰️ KRİTİK BAĞ: Bildirimin hangi iş birliği talebine ait olduğunu mühürler.
     # Bu alan sayesinde "farklı isim çıkması" sorunu otonom olarak çözülür.
-    request_id = models.IntegerField(null=True, blank=True) 
-    
+    request_id = models.IntegerField(null=True, blank=True)
+
+    event_kind = models.CharField(max_length=32, default='legacy')
     title = models.CharField(max_length=255)
     message = models.TextField()
     is_read = models.BooleanField(default=False)
@@ -381,6 +384,7 @@ class Notification(models.Model):
 
     class Meta:
         db_table = 'notification'
+        constraints = [models.UniqueConstraint(fields=['recipient', 'request_id', 'event_kind'], name='notification_event_unique')]
         ordering = ['-created_at']
 
     def __str__(self):
@@ -391,21 +395,23 @@ class Notification(models.Model):
 # 🚀 OTONOM SİNYAL MERKEZİ
 # ---------------------------------------------------------
 
-@receiver(post_save, sender=Researcher)
-def update_researcher_embedding(sender, instance, created, **kwargs):
-    # (Bu kısım senin mevcut kodunla aynı, embedding güncellemesi için kalsın)
-    from .services import generate_embedding
-    skills_text = ""
-    if instance.skills and isinstance(instance.skills, dict):
-        skills_text = " Yeteneklerim: " + ", ".join([f"{k} %{v}" for k, v in instance.skills.items()])
-    combined_text = f"{instance.bio or ''} {skills_text}".strip()
-    if combined_text:
-        try:
-            vector = generate_embedding(combined_text)
-            if vector:
-                sender.objects.filter(pk=instance.pk).update(embedding=vector)
-                print(f"✅ [AI MOTORU] {instance.full_name} için embedding güncellendi.")
-        except Exception as e:
-            print(f"❌ {instance.full_name} için AI vektör hatası: {e}")
 
 
+class AnalysisJob(models.Model):
+    researcher = models.ForeignKey(Researcher, null=True, blank=True, on_delete=models.CASCADE)
+    project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.CASCADE)
+    fingerprint = models.CharField(max_length=64)
+    kind = models.CharField(max_length=16, default='profile')
+    status = models.CharField(max_length=16, default='pending')
+    error = models.CharField(max_length=250, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['status', 'created_at'], name='analysis_pending_idx')]
+
+
+class DemoDataset(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    records = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)

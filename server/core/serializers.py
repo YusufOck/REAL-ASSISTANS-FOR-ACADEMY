@@ -4,8 +4,8 @@ from django.contrib.auth.models import User
 from drf_spectacular.utils import extend_schema_field
 from django.db.models import Q
 from .models import (
-    Department, Researcher, Project, Publication, 
-    FundingAgency, FundingAgencyGrant, Tag, 
+    Department, Researcher, Project, Publication,
+    FundingAgency, FundingAgencyGrant, Tag,
     EntityTag, Skill, ProjectResearcher, CollaborationRequest, Notification, ResearcherSkill
 )
 from .services import get_collaboration_suggestions
@@ -52,12 +52,14 @@ class NotificationSerializer(serializers.ModelSerializer):
         model = Notification
         # 🚀 KRİTİK: 'id' yerine modeldeki 'notification_id' mühürlendi
         fields = ['notification_id', 'title', 'message', 'is_read', 'created_at', 'request_id']
+        read_only_fields = ['notification_id', 'title', 'message', 'created_at', 'request_id']
 
 class SimpleNotificationSerializer(serializers.ModelSerializer):
     """🚀 HIZ VE BİLGİ MÜHRÜ: Dashboard için hafif paket."""
     class Meta:
         model = Notification
         fields = ['notification_id', 'title', 'message', 'is_read', 'created_at', 'request_id']
+        read_only_fields = ['notification_id', 'title', 'message', 'created_at', 'request_id']
 
 # --- 2. ANA ARAŞTIRMACI MOTORU (DASHBOARD VE LİSTE) ---
 
@@ -71,14 +73,28 @@ class ResearcherListSerializer(serializers.ModelSerializer):
 class ResearcherMeSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
     notif_count = serializers.SerializerMethodField()
-    skills = serializers.JSONField(read_only=True) 
+    skills = serializers.JSONField(read_only=True)
     notifications = serializers.SerializerMethodField()
+    suggestions = serializers.SerializerMethodField()
+    analysis_status = serializers.SerializerMethodField()
+    analysis_error = serializers.SerializerMethodField()
+
+    def get_suggestions(self, obj):
+        return get_collaboration_suggestions(obj.pk)
+
+    def get_analysis_status(self, obj):
+        job = obj.analysisjob_set.order_by('-pk').first()
+        return job.status if job else 'not_started'
+
+    def get_analysis_error(self, obj):
+        job = obj.analysisjob_set.order_by('-pk').first()
+        return job.error if job and job.status == 'failed' else ''
 
     class Meta:
         model = Researcher
         fields = [
             'researcher_id', 'full_name', 'role', 'title', 'bio', 'department',
-            'department_name', 'skills', 'is_analyzing', 'notifications', 'notif_count'
+            'department_name', 'skills', 'is_analyzing', 'notifications', 'notif_count', 'suggestions', 'analysis_status', 'analysis_error'
         ]
 
     def get_notif_count(self, obj):
@@ -92,14 +108,18 @@ class ResearcherMeSerializer(serializers.ModelSerializer):
         for n in notes:
             # 🛡️ KRİTİK: select_related ile hızı koruyarak bio verisini çekiyoruz
             req = CollaborationRequest.objects.filter(request_id=n.request_id).select_related('sender', 'project').first() if n.request_id else None
-            
+
             result.append({
                 'notification_id': n.notification_id,
                 'id': n.notification_id,
                 'title': n.title,
                 'message': n.message,
                 'request_id': n.request_id,
-                'is_actionable': bool(n.request_id),
+                'is_actionable': bool(req),
+                'can_respond': bool(req and req.receiver_id == obj.pk and req.status == 'pending'),
+                'project_id': req.project_id if req else None,
+                'rejection_note': req.response_message if req else '',
+                'created_at': n.created_at.isoformat(),
                 'sender_name': req.sender.full_name if req else "Sistem",
                 'project_name': req.project.title if req else "Genel",
                 'status': req.status if req else 'completed',
@@ -115,12 +135,45 @@ class ResearcherSerializer(serializers.ModelSerializer):
     suggestions = serializers.SerializerMethodField()
     received_requests = serializers.SerializerMethodField()
     projects = serializers.SerializerMethodField()
-    notifications = serializers.SerializerMethodField() 
+    notifications = serializers.SerializerMethodField()
     skills_list = serializers.SerializerMethodField()
 
     class Meta:
         model = Researcher
         fields = '__all__'
+        read_only_fields = ['user', 'embedding', 'embedding_model', 'suggestions_json', 'is_analyzing', 'created_at']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        if not request or (instance.user_id != request.user.pk and not request.user.is_staff):
+            for key in ('notifications', 'received_requests', 'suggestions', 'suggestions_json', 'embedding', 'embedding_model', 'user'):
+                data.pop(key, None)
+        return data
+
+    def validate_role(self, value):
+        request = self.context.get('request')
+        if self.instance and not request.user.is_staff and value != self.instance.role:
+            raise serializers.ValidationError('Only an administrator can change your role.')
+        return value
+
+    def validate_skills(self, value):
+        if not isinstance(value, dict) or len(value) > 50:
+            raise serializers.ValidationError('Skills must be an object with at most 50 entries.')
+        for name, score in value.items():
+            if not isinstance(name, str) or not name.strip() or len(name) > 100 or isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
+                raise serializers.ValidationError('Each skill needs a name and integer score from 0 to 100.')
+        return value
+
+    def update(self, instance, validated_data):
+        from django.db import transaction
+        from .analysis import sync_skills
+        with transaction.atomic():
+            instance = Researcher.objects.select_for_update().get(pk=instance.pk)
+            instance = super().update(instance, validated_data)
+            if 'skills' in validated_data:
+                sync_skills(instance, validated_data['skills'])
+        return instance
 
     def get_skills_list(self, obj):
         return [rs.skill.name for rs in obj.researcher_skills.all()]
@@ -149,7 +202,7 @@ class ResearcherSerializer(serializers.ModelSerializer):
         } for r in requests]
 
     def get_suggestions(self, obj):
-        return []
+        return get_collaboration_suggestions(obj.pk)
 
 # --- 3. AKSİYON VE KAYIT SERIALIZER'LARI ---
 
@@ -163,6 +216,22 @@ class ResearcherOnboardSerializer(serializers.Serializer):
     bio = serializers.CharField(required=False, allow_blank=True)
     create_project = serializers.DictField(required=False)
 
+    def validate_password(self, value):
+        from django.contrib.auth.password_validation import validate_password
+        validate_password(value)
+        return value
+
+    def validate_department_id(self, value):
+        if not Department.objects.filter(pk=value).exists():
+            raise serializers.ValidationError('Department does not exist.')
+        return value
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(username__iexact=value).exists() or Researcher.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('An account already exists for this email.')
+        return value
+
 class SendCollaborationRequestSerializer(serializers.Serializer):
     receiver_id = serializers.IntegerField()
     project_id = serializers.IntegerField()
@@ -171,7 +240,7 @@ class SendCollaborationRequestSerializer(serializers.Serializer):
 
 class RespondCollaborationRequestSerializer(serializers.Serializer):
     request_id = serializers.IntegerField()
-    status = serializers.ChoiceField(choices=['accepted', 'rejected']) 
+    status = serializers.ChoiceField(choices=['accepted', 'rejected'])
     response_message = serializers.CharField(required=False, allow_blank=True)
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -179,8 +248,17 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('username', 'password', 'email', 'first_name', 'last_name')
+    def validate_password(self, value):
+        from django.contrib.auth.password_validation import validate_password
+        validate_password(value)
+        return value
+
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        from django.db import transaction
+        with transaction.atomic():
+            user = User.objects.create_user(**validated_data)
+            Researcher.objects.create(user=user, email=user.email or user.username, full_name=user.get_full_name() or user.username)
+        return user
 
 # --- 4. ANALİTİK VE PROJE ---
 
@@ -215,8 +293,17 @@ class ProjectSerializer(serializers.ModelSerializer):
     # 🛰️ MÜHÜR: Proje yöneticisinin ismini doğrudan pakete ekliyoruz
     pi_name = serializers.CharField(source='pi.full_name', read_only=True)
     members = ProjectMemberSerializer(many=True, read_only=True, source='memberships')
-    
+    funding = FundingSerializer(many=True, read_only=True, source='funding_grants')
+    analysis_status = serializers.SerializerMethodField()
+    analysis_error = serializers.SerializerMethodField()
+
+    def get_analysis_status(self, obj):
+        return ResearcherMeSerializer().get_analysis_status(obj)
+
+    def get_analysis_error(self, obj):
+        return ResearcherMeSerializer().get_analysis_error(obj)
+
     class Meta:
         model = Project
         fields = '__all__' # pi_name artık bu paketin içinde
-        read_only_fields = ['pi', 'embedding', 'created_at']
+        read_only_fields = ['pi', 'embedding', 'embedding_model', 'created_at']

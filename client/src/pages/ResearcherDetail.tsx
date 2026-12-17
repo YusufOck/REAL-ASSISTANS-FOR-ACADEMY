@@ -1,3 +1,6 @@
+import type { ResearcherProfile, ProjectRecord, Notice } from "@/types"
+import { errorDetail, getAll } from "@/lib/api"
+import { normalizeSkills } from "@/lib/skills"
 import { useEffect, useState, useRef } from "react"
 import { useParams, useNavigate, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
 import {
@@ -22,17 +25,17 @@ import { api } from "@/lib/api"
 export default function ResearcherDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  
+
   // 🚀 MÜHÜR: Layout'tan gelen mobil menü kontrolü
   const { setIsMobileMenuOpen } = useOutletContext<{ setIsMobileMenuOpen: (v: boolean) => void }>();
 
-  const [researcher, setResearcher] = useState<any>(null)
-  const [otherProjects, setOtherProjects] = useState<any[]>([])
-  const [myProjects, setMyProjects] = useState<any[]>([])
+  const [researcher, setResearcher] = useState<ResearcherProfile | null>(null)
+  const [otherProjects, setOtherProjects] = useState<ProjectRecord[]>([])
+  const [myProjects, setMyProjects] = useState<ProjectRecord[]>([])
   const [loading, setLoading] = useState(true)
-  
+
   const [myId, setMyId] = useState<number | null>(null)
-  const [pastRequests, setPastRequests] = useState<any[]>([])
+  const [pastRequests, setPastRequests] = useState<Notice[]>([])
 
   const [requestType, setRequestType] = useState<"join_request" | "invite">("join_request")
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null)
@@ -50,36 +53,34 @@ export default function ResearcherDetail() {
       setLoading(true)
       try {
         const [resProfile, resProjects, resMeProjects, meInfo] = await Promise.all([
-          api.get(`/researchers/${id}/`),
+          api.get<ResearcherProfile>(`/researchers/${id}/`),
           api.get(`/researchers/${id}/projects/`),
-          api.get(`/projects/`),
-          api.get(`/researchers/me/`)
+          getAll<ProjectRecord>(`/projects/`),
+          api.get<ResearcherProfile>(`/researchers/me/`)
         ])
 
         setMyId(meInfo.data.researcher_id)
-        
+
         const profileRaw = resProfile.data
         const projectsData = resProjects.data
-        const meProjectsRaw = resMeProjects.data
+        const meProjectsRaw = resMeProjects
 
         const otherList = Array.isArray(projectsData) ? projectsData : (projectsData?.results || [])
-        const myList = Array.isArray(meProjectsRaw) ? meProjectsRaw : (meProjectsRaw?.results || [])
+        const myList = meProjectsRaw
 
-        let cleanProfile = Array.isArray(profileRaw) ? profileRaw.find(i => typeof i === 'object') : profileRaw;
-        
-        if (cleanProfile && cleanProfile.skills && Array.isArray(cleanProfile.skills)) {
-          cleanProfile.skills = cleanProfile.skills.find((i: any) => typeof i === 'object' && i !== null) || {};
-        }
+        const cleanProfile = profileRaw;
+
+        if (cleanProfile) cleanProfile.skills = normalizeSkills(cleanProfile.skills);
 
         setResearcher(cleanProfile)
-        setOtherProjects(otherList)
+        setOtherProjects(otherList.filter((project: ProjectRecord) => project.pi === Number(id)))
         setMyProjects(myList)
 
         if (meInfo.data.notifications) {
-            setPastRequests(meInfo.data.notifications.filter((n: any) => n.request_id));
+            setPastRequests(meInfo.data.notifications.filter((n) => n.request_id));
         }
 
-      } catch (error: any) {
+      } catch {
         toast.error("System synchronization failed.")
       } finally {
         setLoading(false)
@@ -91,17 +92,17 @@ export default function ResearcherDetail() {
   }, [id])
 
   // 🛡️ MANTIK KORUNDU: Kısıtlama Motoru
-  const getProjectRestriction = (project: any) => {
-    if (requestType === "invite" && project.pi !== myId) {
+  const getProjectRestriction = (project: ProjectRecord | undefined) => {
+    if (requestType === "invite" && project?.pi !== myId) {
       return { restricted: true, reason: "Only Managers Can Invite", icon: <ShieldAlert className="w-3 h-3 md:w-4 md:h-4" /> };
     }
 
-    const isAlreadyMember = project.members?.some((m: any) => m.researcher_id === Number(id));
+    const isAlreadyMember = project?.members?.some((m) => m.researcher_id === Number(id));
     if (isAlreadyMember) {
       return { restricted: true, reason: "Already in Project", icon: <CheckCircle2 className="w-3 h-3 md:w-4 md:h-4" /> };
     }
 
-    const lastRequest = pastRequests.find(r => r.project_id === project.project_id && r.status === 'rejected');
+    const lastRequest = pastRequests.find(r => r.project_id === project?.project_id && r.status === 'rejected');
     if (lastRequest) {
       return { restricted: true, reason: "Rejected (Cooldown Active)", icon: <Clock className="w-3 h-3 md:w-4 md:h-4" /> };
     }
@@ -112,7 +113,7 @@ export default function ResearcherDetail() {
   // 🛡️ MANTIK KORUNDU: Talep Gönderme
   const handleSendRequest = async () => {
     if (!selectedProjectId) return;
-    
+
     const selectedProj = (requestType === "join_request" ? otherProjects : myProjects).find(p => p.project_id === selectedProjectId);
     const restriction = getProjectRestriction(selectedProj);
     if (restriction.restricted) {
@@ -128,12 +129,12 @@ export default function ResearcherDetail() {
         message: requestMessage,
         request_type: requestType,
       })
-      
+
       toast.success("Request successfully encrypted and sent.")
       setSelectedProjectId(null)
       setRequestMessage("")
-    } catch (e: any) {
-      toast.error(e.response?.data?.detail || "Launch failed.")
+    } catch (e: unknown) {
+      toast.error(errorDetail(e, "Launch failed."))
     } finally {
       setIsSending(false)
     }
@@ -150,7 +151,7 @@ export default function ResearcherDetail() {
   return (
     <div className="min-h-screen bg-[#0b1020] text-slate-100 px-4 md:px-6 py-6 md:py-10 flex-1 overflow-y-auto custom-scrollbar">
       <div className="max-w-5xl mx-auto space-y-6 md:space-y-8 animate-in fade-in duration-500">
-        
+
         {/* HEADER BAR: 🚀 MÜHÜR: Hamburger Menü ve Geri Butonu Senkronizasyonu */}
         <div className="flex justify-between items-center mb-4">
           <Button
@@ -158,12 +159,12 @@ export default function ResearcherDetail() {
             onClick={() => navigate(-1)}
             className="text-slate-400 hover:text-white hover:bg-white/[0.05] rounded-xl px-3 h-11"
           >
-            <ArrowLeft className="mr-2 w-4 h-4 md:w-5 md:h-5" /> 
+            <ArrowLeft className="mr-2 w-4 h-4 md:w-5 md:h-5" />
             <span className="text-[10px] md:text-xs font-black uppercase tracking-widest">Back to Directory</span>
           </Button>
 
           {/* Mobil Menü Butonu */}
-          <button 
+          <button
             onClick={() => setIsMobileMenuOpen(true)}
             className="md:hidden p-3 bg-white/5 rounded-xl border border-white/10 text-indigo-300 active:scale-95 transition-all shadow-lg"
           >
@@ -217,7 +218,7 @@ export default function ResearcherDetail() {
             </h3>
             <div className="space-y-6 flex-1 overflow-y-auto custom-scrollbar pr-1">
               {researcher?.skills && Object.entries(researcher.skills).length > 0 ? (
-                Object.entries(researcher.skills).map(([skill, level]: any) => (
+                Object.entries(researcher.skills).map(([skill, level]) => (
                   <div key={skill} className="space-y-2">
                     <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest">
                       <span>{skill}</span>
@@ -237,21 +238,21 @@ export default function ResearcherDetail() {
           {/* Project List */}
           <div className="rounded-[2rem] bg-white/[0.04] border border-white/10 p-6 md:p-8 shadow-xl h-full flex flex-col">
             <h3 className="text-lg font-black mb-6 flex items-center gap-3 uppercase italic shrink-0">
-              <FolderGit2 className="text-emerald-400 w-5 h-5" /> 
+              <FolderGit2 className="text-emerald-400 w-5 h-5" />
               {requestType === "join_request" ? "Select Target" : "Source Project"}
             </h3>
             <div className="space-y-3 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar flex-1">
-              {(requestType === "join_request" ? otherProjects : myProjects).map((p: any) => {
+              {(requestType === "join_request" ? otherProjects : myProjects).map((p) => {
                 const check = getProjectRestriction(p);
                 return (
                   <div
                     key={p.project_id}
                     onClick={() => !check.restricted && setSelectedProjectId(p.project_id)}
                     className={`p-4 rounded-xl border-2 transition-all relative ${
-                        check.restricted 
-                        ? "opacity-40 cursor-not-allowed border-white/5" 
-                        : selectedProjectId === p.project_id 
-                            ? "border-indigo-500 bg-indigo-500/10" 
+                        check.restricted
+                        ? "opacity-40 cursor-not-allowed border-white/5"
+                        : selectedProjectId === p.project_id
+                            ? "border-indigo-500 bg-indigo-500/10"
                             : "border-white/5 bg-white/[0.03] hover:border-white/20 cursor-pointer"
                     }`}
                   >

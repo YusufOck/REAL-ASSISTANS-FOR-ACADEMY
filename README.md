@@ -1,3 +1,5 @@
+> Development and recovery: [RECOVERY_RUNBOOK.md](RECOVERY_RUNBOOK.md). Resume: [RECOVERY_CHECKPOINT.md](RECOVERY_CHECKPOINT.md).
+
 # 🔬 ResearchOS: AI-Driven Academic Intelligence Ecosystem
 
 ![ResearchOS Banner](Ekran%20görüntüsü%202025-12-28%20182812.png)
@@ -40,7 +42,7 @@ We developed ResearchOS to act as a "Neural Link" for academia. By integrating *
 ResearchOS is "AI-First." We don't just use AI; we build our architecture around it.
 
 ### 🧬 Semantic Analysis Engine
-Using the **Gemini 1.5 Pro API**, the system performs the following:
+Using the **Gemini 3.1 Flash-Lite API**, the system performs the following:
 * **Intent Extraction:** When a researcher updates their biography, Gemini analyzes the text to identify hidden skills and research interests.
 * **AI-Ready Synchronization:** Every profile is audited by the AI. Only "Synchronized" profiles are eligible for high-tier project matching, ensuring data integrity.
 

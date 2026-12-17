@@ -1,52 +1,51 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 
-// .env dosyasından URL'i alıyoruz
-// src/lib/api.ts
-const baseURL = import.meta.env.VITE_API_URL 
-  ? `${import.meta.env.VITE_API_URL}/api` // URL varsa sonuna /api ekle
-  : 'http://127.0.0.1:8000/api';          // Local için /api ekle
-
-export const api = axios.create({ 
-  baseURL,
-  headers: { 'Content-Type': 'application/json' },
+const baseURL = import.meta.env?.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api`
+  : '/backend/api';
+export const api = axios.create({ baseURL, headers: { 'Content-Type': 'application/json' } });
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('accessToken');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
 });
-
-// 1. REQUEST INTERCEPTOR (Aynı kalıyor)
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('accessToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// 2. RESPONSE INTERCEPTOR (DÜZELTİLEN KISIM)
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    // Eğer hata 401 (Yetkisiz) ise
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      
-      // 👇 EKLENEN KRİTİK KONTROL 👇
-      // Eğer kullanıcı zaten '/login' sayfasındaysa, sayfayı yenileme/yönlendirme yapma!
-      // Hatayı direkt Login.tsx'e fırlat ki o kırmızı kutu çıkabilsin.
-      if (window.location.pathname === '/login') {
-         return Promise.reject(error);
-      }
-
-      // Eğer Dashboard gibi içerideyse ve token süresi bittiyse dışarı at:
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      
-      // Kullanıcıyı dışarı at
-      window.location.href = '/login';
-    }
-
-    return Promise.reject(error);
+let refreshPromise: Promise<string> | null = null;
+api.interceptors.response.use((response) => response, async (error: unknown) => {
+  if (!axios.isAxiosError(error)) return Promise.reject(error);
+  const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+  if (error.response?.status !== 401 || !original || original._retry || /\/token\//.test(original.url || '')) return Promise.reject(error);
+  original._retry = true;
+  const refresh = localStorage.getItem('refreshToken');
+  if (refresh) {
+    try {
+      refreshPromise ??= axios.post<{ access: string }>(`${baseURL}/token/refresh/`, { refresh })
+        .then(({ data }) => { localStorage.setItem('accessToken', data.access); return data.access; })
+        .finally(() => { refreshPromise = null; });
+      original.headers.Authorization = `Bearer ${await refreshPromise}`;
+      return api.request(original);
+    } catch { /* Expired refresh token: require a new login. */ }
   }
-);
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  if (window.location.pathname !== '/login') window.location.href = '/login';
+  return Promise.reject(error);
+});
+export interface Page<T> { results: T[]; count: number; next: string | null; previous: string | null }
+export async function getAll<T>(path: string): Promise<T[]> {
+  const rows: T[] = [];
+  let query = '';
+  do {
+    const { data } = await api.get<Page<T> | T[]>(path + query);
+    if (Array.isArray(data)) return data;
+    rows.push(...data.results);
+    query = data.next ? new URL(data.next, window.location.origin).search : '';
+  } while (query);
+  return rows;
+}
+export function errorDetail(error: unknown, fallback: string): string {
+  if (!axios.isAxiosError(error)) return fallback;
+  const data = error.response?.data;
+  if (typeof data?.detail === 'string') return data.detail;
+  if (data && typeof data === 'object') return Object.entries(data).map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : String(messages)}`).join('; ');
+  return fallback;
+}

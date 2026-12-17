@@ -166,26 +166,7 @@ class Migration(migrations.Migration):
                 ('venue', models.CharField(max_length=200, null=True, blank=True)),
                 ('year', models.IntegerField(null=True, blank=True)),
                 ('doi', models.CharField(max_length=100, null=True, blank=True)),
-                (
-                    'publication_type',
-                    models.CharField(
-                        max_length=50,
-                        null=True,
-                        blank=True,
-                        help_text='journal / conference / thesis gibi tür bilgisi',
-                    ),
-                ),
                 ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
-                (
-                    'main_author',
-                    models.ForeignKey(
-                        null=True,
-                        blank=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name='main_publications',
-                        to='core.researcher',
-                    ),
-                ),
                 (
                     'project',
                     models.ForeignKey(
@@ -268,114 +249,12 @@ class Migration(migrations.Migration):
         # ------------------
         # ResearcherSkill
         # ------------------
-        migrations.CreateModel(
-            name='ResearcherSkill',
-            fields=[
-                ('id', models.AutoField(primary_key=True, serialize=False)),
-                (
-                    'level',
-                    models.PositiveSmallIntegerField(
-                        default=3,
-                        help_text='Araştırmacının bu skilldeki seviyesi (1-5 arası)',
-                    ),
-                ),
-                (
-                    'researcher',
-                    models.ForeignKey(
-                        db_column='researcher_id',
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to='core.researcher',
-                    ),
-                ),
-                (
-                    'skill',
-                    models.ForeignKey(
-                        db_column='skill_id',
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to='core.skill',
-                    ),
-                ),
-            ],
-            options={
-                'db_table': 'researcher_skill',
-                'unique_together': {('researcher', 'skill')},
-            },
-        ),
 
         # ------------------
         # ProjectResearcher
         # ------------------
-        migrations.CreateModel(
-            name='ProjectResearcher',
-            fields=[
-                ('id', models.AutoField(primary_key=True, serialize=False)),
-                (
-                    'role',
-                    models.CharField(
-                        max_length=100,
-                        null=True,
-                        blank=True,
-                        help_text='Projede üstlendiği rol (PI, co-author, researcher vs.)',
-                    ),
-                ),
-                (
-                    'project',
-                    models.ForeignKey(
-                        db_column='project_id',
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to='core.project',
-                    ),
-                ),
-                (
-                    'researcher',
-                    models.ForeignKey(
-                        db_column='researcher_id',
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to='core.researcher',
-                    ),
-                ),
-            ],
-            options={
-                'db_table': 'project_researcher',
-                'unique_together': {('project', 'researcher')},
-            },
-        ),
 
         # ------------------
         # AuthorPublication
         # ------------------
-        migrations.CreateModel(
-            name='AuthorPublication',
-            fields=[
-                ('id', models.AutoField(primary_key=True, serialize=False)),
-                (
-                    'author_order',
-                    models.PositiveSmallIntegerField(
-                        null=True,
-                        blank=True,
-                        help_text='Yayındaki yazar sırası (1 = birinci yazar, 2 = ikinci vb.)',
-                    ),
-                ),
-                (
-                    'publication',
-                    models.ForeignKey(
-                        db_column='publication_id',
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to='core.publication',
-                    ),
-                ),
-                (
-                    'researcher',
-                    models.ForeignKey(
-                        db_column='researcher_id',
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to='core.researcher',
-                    ),
-                ),
-            ],
-            options={
-                'db_table': 'author_publication',
-                'unique_together': {('publication', 'researcher')},
-            },
-        ),
     ]

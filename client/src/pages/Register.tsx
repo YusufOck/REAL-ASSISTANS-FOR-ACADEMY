@@ -1,8 +1,9 @@
+import { errorDetail } from "@/lib/api";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { authService } from "@/services/authService";
-import { api } from "@/lib/api";
+import { getAll } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,9 +37,9 @@ export default function Register() {
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
-        const response = await api.get("/departments/");
-        const rawData = response.data;
-        const list = Array.isArray(rawData) ? rawData : rawData?.results || [];
+        const response = await getAll<{ department_id: number; name: string }>("/departments/");
+        const rawData = response;
+        const list = rawData;
         setDepartments(list);
       } catch (error) {
         console.error("Departments could not be loaded:", error);
@@ -81,9 +82,9 @@ export default function Register() {
       });
 
       setTimeout(() => navigate("/login"), 1500);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Registration Error:", error);
-      const errorMsg = error.response?.data?.detail || "Registration failed.";
+      const errorMsg = errorDetail(error, "Registration failed.");
       toast.error("An Error Occurred", { description: errorMsg });
     } finally {
       setIsLoading(false);
@@ -93,24 +94,24 @@ export default function Register() {
   return (
     // 🚀 MÜHÜR: Padding ve Taşma Kontrolü
     <div className="min-h-screen bg-[#020617] text-white flex items-center justify-center p-4 md:p-6 relative overflow-hidden font-sans">
-      
+
       {/* 🌌 BACKGROUND "SHOW" AREA */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-950/50 via-[#020617] to-[#020617]" />
-        
+
         {/* Orbits - Mobilde ölçeklendi */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[1000px] h-[400px] md:h-[600px] border-[1px] border-blue-500/20 rounded-[50%] skew-y-12 animate-[spin_30s_linear_infinite] blur-[1px] opacity-30" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] md:w-[900px] h-[500px] md:h-[900px] border-[1px] border-purple-500/20 rounded-[50%] -skew-x-12 animate-[spin_25s_linear_reverse_infinite] blur-[1px] opacity-30" />
 
         <div className="absolute top-[-20%] -left-[10%] w-[400px] md:w-[800px] h-[400px] md:h-[800px] bg-blue-600/10 rounded-full blur-[100px] md:blur-[150px] mix-blend-screen" />
         <div className="absolute bottom-[-20%] -right-[10%] w-[400px] md:w-[800px] h-[400px] md:h-[800px] bg-purple-600/10 rounded-full blur-[100px] md:blur-[150px] mix-blend-screen" />
-        <div className="absolute inset-0 bg-[url('/assets/grid-pattern.png')] opacity-[0.03] bg-repeat mix-blend-overlay"></div>
+        <div className="absolute inset-0 bg-[url('/assets/grid-pattern.svg')] opacity-[0.03] bg-repeat mix-blend-overlay"></div>
       </div>
 
       {/* 🏝️ GLASS ISLAND: Registration Panel */}
       {/* 🚀 MÜHÜR: Padding (p-6 md:p-10) ve border-radius responsive yapıldı */}
       <div className="relative z-10 w-full max-w-[550px] bg-white/[0.02] backdrop-blur-3xl rounded-[2.5rem] md:rounded-[3rem] border border-white/10 shadow-[0_0_100px_rgba(168,85,247,0.15)] p-6 md:p-10 animate-in zoom-in-95 duration-1000">
-        
+
         <div className="absolute -inset-[1px] bg-gradient-to-br from-purple-500/20 via-transparent to-blue-500/20 rounded-[2.5rem] md:rounded-[3rem] -z-10 blur-sm opacity-70" />
 
         <div className="text-center mb-8 md:mb-10">

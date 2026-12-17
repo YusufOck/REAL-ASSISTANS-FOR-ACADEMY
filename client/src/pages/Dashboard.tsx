@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState, useRef } from "react"
-import { Link, useNavigate, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
+import type { ResearcherProfile, Notice } from "@/types"
+import { normalizeSkills } from "@/lib/skills"
+import { errorDetail } from "@/lib/api"
+import { useEffect, useMemo, useState, useRef, useCallback } from "react"
+import { Link, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
 import { createPortal } from "react-dom"
 
 import { authService } from "@/services/authService"
@@ -22,36 +25,62 @@ import { toast } from "sonner"
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer } from "recharts"
 
 // Components
+import SuggestedPartners from "@/components/ui/SuggestedPartners"
 import SkillUpdateForm from "@/components/ui/SkillUpdateForm"
 import CollaborationReviewModal from "@/components/ui/CollaborationReviewModal"
 
 export default function Dashboard() {
-  const navigate = useNavigate()
   // 🚀 MÜHÜR: Layout'tan gelen menü kontrolünü yakala
   const { setIsMobileMenuOpen } = useOutletContext<{ setIsMobileMenuOpen: (v: boolean) => void }>();
 
-  const [profile, setProfile] = useState<any>(null)
+  const [profile, setProfile] = useState<ResearcherProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   const [showNotifications, setShowNotifications] = useState(false)
-  const [selectedRequest, setSelectedRequest] = useState<any>(null)
-  
+  const [selectedRequest, setSelectedRequest] = useState<Notice | null>(null)
+
   const [skillsDraft, setSkillsDraft] = useState<Record<string, number>>({})
   const isFetching = useRef(false)
 
   const bellBtnRef = useRef<HTMLButtonElement | null>(null)
   const [notifPos, setNotifPos] = useState<{ top: number; left: number; width: number } | null>(null)
 
+  const fetchProfile = useCallback(async () => {
+    if (isFetching.current) return
+    isFetching.current = true
+    setIsRefreshing(true)
+    try {
+      const data = await authService.getProfile()
+      setProfile(data)
+      if (data?.skills) {
+        const cleanSkills = normalizeSkills(data.skills)
+        setSkillsDraft(cleanSkills)
+      }
+    } catch {
+      toast.error("Profile could not be synchronized.")
+    } finally {
+      setLoading(false)
+      setIsRefreshing(false)
+      isFetching.current = false
+    }
+  }, [])
+
   useEffect(() => {
     fetchProfile()
-  }, [])
+  }, [fetchProfile])
+
+  useEffect(() => {
+    if (!profile?.is_analyzing) return;
+    const timer = window.setInterval(() => { void fetchProfile(); }, 3000);
+    return () => window.clearInterval(timer);
+  }, [profile?.is_analyzing, fetchProfile])
 
   useEffect(() => {
     const calc = () => {
       if (!bellBtnRef.current) return
       const r = bellBtnRef.current.getBoundingClientRect()
-      const width = window.innerWidth < 400 ? window.innerWidth - 40 : 350 
+      const width = window.innerWidth < 400 ? window.innerWidth - 40 : 350
       setNotifPos({
         top: r.bottom + 14,
         left: Math.max(12, r.right - width),
@@ -67,32 +96,6 @@ export default function Dashboard() {
     }
   }, [showNotifications])
 
-  const fetchProfile = async () => {
-    if (isFetching.current) return
-    isFetching.current = true
-    setIsRefreshing(true)
-    try {
-      const data = await authService.getProfile()
-      setProfile(data)
-      if (data?.skills) {
-        const cleanSkills = Array.isArray(data.skills)
-          ? data.skills.find((i: any) => typeof i === "object" && i !== null) || {}
-          : data.skills
-        setSkillsDraft(cleanSkills)
-      }
-    } catch (error: any) {
-      if (error.response?.status === 401) {
-        authService.logout()
-        navigate("/login")
-        return
-      }
-      toast.error("Profile could not be synchronized.")
-    } finally {
-      setLoading(false)
-      setIsRefreshing(false)
-      isFetching.current = false
-    }
-  }
 
   const handleDeleteNotification = async (e: React.MouseEvent, notificationId: number) => {
     e.stopPropagation()
@@ -100,7 +103,7 @@ export default function Dashboard() {
       await api.delete(`/notifications/${notificationId}/`)
       toast.success("Notification cleared.")
       fetchProfile()
-    } catch (error) {
+    } catch {
       toast.error("Cleanup failed.")
     }
   }
@@ -115,8 +118,8 @@ export default function Dashboard() {
       toast.success(status === "accepted" ? "Approved!" : "Rejected.")
       fetchProfile()
       setSelectedRequest(null)
-    } catch (error: any) {
-      toast.error("Operation failed: " + (error.response?.data?.detail || "Server error"))
+    } catch (error: unknown) {
+      toast.error("Operation failed: " + errorDetail(error, "Server error"))
     }
   }
 
@@ -140,12 +143,12 @@ export default function Dashboard() {
   return (
     // 🚀 MÜHÜR: Sidebar ve Aside silindi, Dashboard artık sadece içerik alanıdır.
     <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#0b1020] text-slate-100 font-sans">
-      
+
       {/* Header - Layout ile uyumlu hale getirildi */}
       <header className="h-20 px-4 md:px-8 border-b border-white/10 bg-[#0b1020]/55 backdrop-blur-xl flex items-center justify-between z-30 shrink-0">
-        
+
         {/* Hamburger Butonu - Layout'taki menüyü açar */}
-        <button 
+        <button
           onClick={() => setIsMobileMenuOpen(true)}
           className="md:hidden p-3 bg-white/5 rounded-xl border border-white/10 text-indigo-300 active:scale-95 transition-transform"
         >
@@ -181,7 +184,7 @@ export default function Dashboard() {
             className="relative p-2.5 bg-white/5 rounded-xl border border-white/10 text-slate-300/70 hover:text-indigo-200 transition"
           >
             <Bell className="w-5 h-5" />
-            {profile?.notifications?.length > 0 && (
+            {(profile?.notifications?.length ?? 0) > 0 && (
               <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-indigo-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(129,140,248,0.8)]" />
             )}
           </button>
@@ -217,6 +220,10 @@ export default function Dashboard() {
             <button onClick={fetchProfile} className="sm:hidden w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all">Refresh System</button>
           </div>
 
+          {profile?.analysis_status === 'failed' && (
+            <p role="alert" className="text-amber-300">{profile.analysis_error || 'Analysis failed. Your previous skills were preserved.'}</p>
+          )}
+          <SuggestedPartners suggestions={profile?.suggestions || []} />
           <div className="grid grid-cols-12 gap-6 md:gap-8">
             {/* SKILL MATRIX */}
             <div className="col-span-12 xl:col-span-8">
@@ -283,10 +290,10 @@ export default function Dashboard() {
                 <span className="bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full text-[8px]">LIVE</span>
               </div>
               <div className="max-h-[300px] md:max-h-[400px] overflow-y-auto custom-scrollbar">
-                {profile?.notifications?.length > 0 ? (
-                  profile.notifications.map((n: any) => (
+                {(profile?.notifications?.length ?? 0) > 0 ? (
+                  profile?.notifications.map((n) => (
                     <div
-                      key={n.notification_id || n.id}
+                      key={n.notification_id}
                       onClick={() => {
                         if (n.request_id) setSelectedRequest(n)
                         setShowNotifications(false)
@@ -295,7 +302,7 @@ export default function Dashboard() {
                     >
                       <div className="flex justify-between items-start gap-2 mb-1">
                         <p className="text-[10px] font-black text-indigo-400 uppercase leading-tight">{n.title}</p>
-                        <button onClick={(e) => handleDeleteNotification(e, n.notification_id || n.id)} className="text-slate-600 hover:text-red-400 shrink-0">
+                        <button onClick={(e) => handleDeleteNotification(e, n.notification_id)} className="text-slate-600 hover:text-red-400 shrink-0">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>

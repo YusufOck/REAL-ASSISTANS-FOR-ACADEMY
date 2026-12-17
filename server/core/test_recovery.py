@@ -1,0 +1,280 @@
+from unittest.mock import patch
+from django.contrib.auth.models import User
+from django.test import TestCase
+from rest_framework.test import APIClient
+from core.models import AnalysisJob, CollaborationRequest, Department, Notification, Project, ProjectResearcher, Researcher, ResearcherSkill, Skill
+from core.analysis import enqueue, process_one, sync_skills
+from core.services import AIServiceError, generate_embedding
+
+
+class RecoveryTests(TestCase):
+    def setUp(self):
+        self.dep = Department.objects.create(name='Recovery')
+        self.people = [Researcher.objects.create(user=User.objects.create_user(username=f'user{i}', password='Recovery-test-89!'), full_name=f'User {i}', email=f'user{i}@example.invalid', department=self.dep) for i in range(3)]
+        self.a, self.b, self.c = self.people
+        self.client = APIClient()
+        self.client.force_authenticate(self.a.user)
+        self.project = Project.objects.create(pi=self.b, title='Protected project')
+
+    def test_foreign_profile_is_not_writable(self):
+        self.assertEqual(self.client.patch(f'/api/researchers/{self.b.pk}/', {'full_name': 'Intruder'}).status_code, 403)
+        self.assertEqual(self.client.delete(f'/api/researchers/{self.b.pk}/').status_code, 403)
+        self.b.refresh_from_db()
+        self.assertEqual(self.b.full_name, 'User 1')
+
+    def test_private_profile_fields_are_hidden(self):
+        Notification.objects.create(recipient=self.b, title='Private', message='Secret')
+        data = self.client.get(f'/api/researchers/{self.b.pk}/').data
+        for key in ('notifications', 'received_requests', 'user', 'embedding', 'suggestions_json'):
+            self.assertNotIn(key, data)
+
+    def test_cannot_promote_own_role_or_assign_account(self):
+        self.assertEqual(self.client.patch(f'/api/researchers/{self.a.pk}/', {'role': 'academician'}).status_code, 400)
+        self.client.patch(f'/api/researchers/{self.a.pk}/', {'user': self.b.user_id})
+        self.a.refresh_from_db()
+        self.assertNotEqual(self.a.user_id, self.b.user_id)
+
+    def test_member_cannot_mutate_project(self):
+        ProjectResearcher.objects.create(project=self.project, researcher=self.a)
+        self.assertEqual(self.client.patch(f'/api/projects/{self.project.pk}/', {'phase': 'COMPLETED'}).status_code, 403)
+        self.assertEqual(self.client.delete(f'/api/projects/{self.project.pk}/').status_code, 403)
+
+    def test_lead_can_update_phase(self):
+        self.client.force_authenticate(self.b.user)
+        self.assertEqual(self.client.patch(f'/api/projects/{self.project.pk}/', {'phase': 'ACTIVE'}).status_code, 200)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.phase, 'ACTIVE')
+
+    def test_private_project_actions_require_visibility(self):
+        for path in ('', 'suggestions/', 'researchers/', 'funding/'):
+            self.assertEqual(self.client.get(f'/api/projects/{self.project.pk}/'+path).status_code, 404)
+
+    def test_only_invite_recipient_can_respond(self):
+        req = CollaborationRequest.objects.create(sender=self.b, receiver=self.c, project=self.project, request_type='invite')
+        self.assertEqual(self.client.post('/api/researchers/respond-request/', {'request_id': req.pk, 'status': 'accepted'}).status_code, 403)
+        self.assertFalse(ProjectResearcher.objects.filter(project=self.project, researcher=self.c).exists())
+
+    def test_join_must_be_sent_to_lead(self):
+        response = self.client.post(f'/api/researchers/{self.c.pk}/send-request/', {'receiver_id': self.c.pk, 'project_id': self.project.pk, 'request_type': 'join_request'})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(CollaborationRequest.objects.exists())
+
+    def test_join_acceptance_is_idempotent(self):
+        response = self.client.post(f'/api/researchers/{self.b.pk}/send-request/', {'receiver_id': self.b.pk, 'project_id': self.project.pk, 'request_type': 'join_request'})
+        self.assertEqual(response.status_code, 201)
+        req = CollaborationRequest.objects.get()
+        self.client.force_authenticate(self.b.user)
+        for _ in range(2):
+            self.assertEqual(self.client.post('/api/researchers/respond-request/', {'request_id': req.pk, 'status': 'accepted'}).status_code, 200)
+        self.assertEqual(ProjectResearcher.objects.filter(project=self.project, researcher=self.a).count(), 1)
+        self.assertEqual(Notification.objects.filter(recipient=self.a, request_id=req.pk).count(), 1)
+        self.assertEqual(self.client.post('/api/researchers/respond-request/', {'request_id': req.pk, 'status': 'rejected'}).status_code, 409)
+
+    def test_skill_save_updates_both_stores(self):
+        response = self.client.patch('/api/researchers/me/', {'skills': {'Python': 90}}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.skills, {'Python': 90})
+        self.assertEqual(ResearcherSkill.objects.get(researcher=self.a).level, 90)
+        self.assertEqual(self.client.get(f'/api/researchers/{self.a.pk}/skills/').data[0]['level'], 90)
+        self.assertEqual(AnalysisJob.objects.get().kind, 'embedding')
+
+    def test_invalid_skills_do_not_overwrite_data(self):
+        self.a.skills = {'Python': 80}; self.a.save()
+        response = self.client.patch('/api/researchers/me/', {'skills': {'DEBUG_RAW': 'timeout'}}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.a.refresh_from_db(); self.assertEqual(self.a.skills, {'Python': 80})
+
+    def test_failed_analysis_preserves_previous_data(self):
+        self.a.bio = 'Research in autonomous systems'; self.a.skills = {'Python': 80}; self.a.embedding = [1.] * 768; self.a.save()
+        sync_skills(self.a, self.a.skills)
+        job = enqueue(self.a)
+        with patch('core.services.analyze_skills_with_gemini', side_effect=AIServiceError('Gemini timed out.')):
+            self.assertTrue(process_one())
+        self.a.refresh_from_db(); job.refresh_from_db()
+        self.assertEqual(job.status, 'failed')
+        self.assertEqual(self.a.skills, {'Python': 80})
+        self.assertEqual(self.a.embedding, [1.] * 768)
+        self.assertEqual(ResearcherSkill.objects.get(researcher=self.a).level, 80)
+        self.assertFalse(self.a.is_analyzing)
+
+    def test_successful_analysis_updates_all_skills_atomically(self):
+        self.a.bio = 'Research in autonomous systems'; self.a.save(); job = enqueue(self.a)
+        with patch('core.services.analyze_skills_with_gemini', return_value=({'Rust': 85}, '')), patch('core.services.generate_embedding', return_value=[1.] * 768):
+            self.assertTrue(process_one())
+        self.a.refresh_from_db(); job.refresh_from_db()
+        self.assertEqual(job.status, 'completed')
+        self.assertEqual(self.a.skills, {'Rust': 85})
+        self.assertEqual(ResearcherSkill.objects.get(researcher=self.a).skill.name, 'Rust')
+
+    def test_stale_analysis_cannot_overwrite_new_bio(self):
+        self.a.bio = 'Original biography'; self.a.save(); job = enqueue(self.a)
+        Researcher.objects.filter(pk=self.a.pk).update(bio='New biography')
+        with patch('core.services.generate_embedding') as api:
+            process_one(); api.assert_not_called()
+        job.refresh_from_db(); self.assertEqual(job.status, 'superseded')
+
+    def test_api_save_queues_without_network_call(self):
+        with patch('core.services.generate_embedding') as embedding, patch('core.services.analyze_skills_with_gemini') as skills:
+            response = self.client.patch(f'/api/researchers/{self.a.pk}/', {'bio': 'A new research biography'})
+            self.assertEqual(response.status_code, 200)
+            embedding.assert_not_called(); skills.assert_not_called()
+        self.assertEqual(AnalysisJob.objects.get().status, 'pending')
+
+    def test_project_requirements_queue_reanalysis(self):
+        self.client.force_authenticate(self.b.user)
+        self.assertEqual(self.client.patch(f'/api/projects/{self.project.pk}/', {'requirements': 'Python robotics'}).status_code, 200)
+        self.assertEqual(AnalysisJob.objects.get().project_id, self.project.pk)
+
+    def test_notification_cannot_be_forged(self):
+        n = Notification.objects.create(recipient=self.a, title='Trusted', message='Original')
+        self.client.patch(f'/api/notifications/{n.pk}/', {'title': 'Forged', 'recipient': self.b.pk, 'is_read': True})
+        n.refresh_from_db(); self.assertEqual(n.title, 'Trusted'); self.assertEqual(n.recipient_id, self.a.pk); self.assertTrue(n.is_read)
+
+    def test_zero_embedding_is_rejected(self):
+        with patch('core.services._gemini_request', return_value={'embedding': {'values': [0.] * 768}}):
+            with self.assertRaises(AIServiceError): generate_embedding('Robotics')
+
+    def test_weak_registration_password_is_rejected(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.post('/api/researchers/onboard/', {'full_name': 'Test', 'email': 'new@example.invalid', 'password': '123', 'department_id': self.dep.pk})
+        self.assertEqual(response.status_code, 400)
+
+    def test_reference_data_not_writable_by_normal_user(self):
+        self.assertEqual(self.client.post('/api/departments/', {'name': 'Forged'}).status_code, 403)
+
+    def test_legacy_debug_skill_data_does_not_break_other_recommendations(self):
+        from core.services import get_collaboration_suggestions
+        self.a.skills = {'Python': 20}; self.a.save()
+        self.b.skills = [{'Python': 95}]; self.b.save()
+        self.c.skills = {'DEBUG_RAW': 'timeout'}; self.c.save()
+        result = get_collaboration_suggestions(self.a.pk)
+        self.assertEqual([row['researcher_id'] for row in result], [self.b.pk])
+
+    def test_me_route_cannot_change_role(self):
+        self.assertEqual(self.client.patch('/api/researchers/me/', {'role': 'academician'}).status_code, 400)
+        self.a.refresh_from_db(); self.assertEqual(self.a.role, 'student')
+
+    def test_network_hides_team_edges_of_inaccessible_projects(self):
+        ProjectResearcher.objects.create(project=self.project, researcher=self.c)
+        response = self.client.get('/api/network/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['edges'], [])
+
+    def test_project_funding_is_included_for_authorized_members(self):
+        from core.models import FundingAgency, FundingAgencyGrant
+        agency = FundingAgency.objects.create(name='Fixture agency')
+        FundingAgencyGrant.objects.create(project=self.project, funding_agency=agency, amount=500)
+        self.client.force_authenticate(self.b.user)
+        response = self.client.get(f'/api/projects/{self.project.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['funding'][0]['agency_name'], 'Fixture agency')
+
+    def test_staff_without_researcher_profile_can_review_projects(self):
+        staff = User.objects.create_user(username='staff', is_staff=True)
+        self.client.force_authenticate(staff)
+        self.assertEqual(self.client.get(f'/api/projects/{self.project.pk}/').status_code, 200)
+
+    def test_complementary_researcher_is_actually_recommended(self):
+        from core.services import get_collaboration_suggestions
+        self.a.embedding_model = 'test-model'; self.b.embedding_model = 'test-model'
+        self.a.skills = {'Python': 20}; self.a.embedding = [1., 0.]; self.a.save()
+        self.b.skills = {'Python': 95}; self.b.embedding = [1., 0.]; self.b.save()
+        result = get_collaboration_suggestions(self.a.pk)
+        self.assertEqual(result[0]['researcher_id'], self.b.pk)
+        self.assertGreater(result[0]['score'], 0.7)
+        response = self.client.get('/api/researchers/me/')
+        self.assertEqual(response.data['suggestions'][0]['researcher_id'], self.b.pk)
+
+
+class DemoSafetyTests(TestCase):
+    def test_seed_dry_run_does_not_write(self):
+        from django.core.management import call_command
+        from io import StringIO
+        call_command('demo_data', stdout=StringIO())
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_seed_reset_backup_and_outside_reference_guard(self):
+        import tempfile
+        from pathlib import Path
+        from io import StringIO
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from core.models import DemoDataset
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            call_command('demo_data', apply=True, credentials_file=str(path/'accounts1.json'), stdout=StringIO())
+            self.assertEqual(User.objects.count(), 3)
+            creds = __import__('json').loads((path/'accounts1.json').read_text())
+            self.assertTrue(User.objects.get(username=creds['accounts'][0]['email']).check_password(creds['accounts'][0]['password']))
+            demo_profile = Researcher.objects.first()
+            sync_skills(demo_profile, {'New demo skill': 75})
+            enqueue(demo_profile, kind='embedding')
+            original = DemoDataset.objects.get().records
+            call_command('demo_data', apply=True, reset=True, credentials_file=str(path/'accounts2.json'), backup_dir=str(path/'backups'), stdout=StringIO())
+            self.assertEqual(User.objects.count(), 3)
+            self.assertEqual(len(list((path/'backups').glob('*.json'))), 1)
+            self.assertNotEqual(DemoDataset.objects.get().records, original)
+            outsider = Researcher.objects.create(full_name='Real person', email='real@example.invalid', department=Department.objects.first())
+            before = list(User.objects.values_list('pk',flat=True))
+            with self.assertRaises(CommandError):
+                call_command('demo_data', apply=True, reset=True, credentials_file=str(path/'accounts3.json'), backup_dir=str(path/'backups'), stdout=StringIO())
+            self.assertEqual(list(User.objects.values_list('pk',flat=True)), before)
+            self.assertTrue(Researcher.objects.filter(pk=outsider.pk).exists())
+            self.assertFalse((path/'accounts3.json').exists())
+
+
+from django.test import TransactionTestCase
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+
+
+class MigrationRecoveryTests(TransactionTestCase):
+    def test_existing_messages_survive_upgrade_and_phases_normalize(self):
+        previous = [('core', '0021_researcher_is_analyzing')]
+        latest = [('core', '0026_project_embedding_model_researcher_embedding_model')]
+        executor = MigrationExecutor(connection)
+        executor.migrate(previous)
+        try:
+            old = executor.loader.project_state(previous).apps
+            researcher = old.get_model('core', 'Researcher').objects.create(full_name='Migration fixture', email='migration@example.invalid')
+            old.get_model('core', 'Project').objects.create(title='Migration fixture', pi_id=researcher.pk, phase='active')
+            for message in ('First historical message', 'Second historical message'):
+                old.get_model('core', 'Notification').objects.create(recipient_id=researcher.pk, request_id=42, title='History', message=message)
+            executor = MigrationExecutor(connection)
+            executor.migrate(latest)
+            self.assertEqual(Notification.objects.count(), 2)
+            self.assertEqual(set(Notification.objects.values_list('message', flat=True)), {'First historical message','Second historical message'})
+            self.assertEqual(len(set(Notification.objects.values_list('event_kind',flat=True))), 2)
+            self.assertEqual(Project.objects.get().phase, 'ACTIVE')
+        finally:
+            MigrationExecutor(connection).migrate(latest)
+
+
+class LegacyDemoSafetyTests(TestCase):
+    def test_only_explicit_reviewed_ids_are_registered_without_deleting(self):
+        from django.core.management import call_command
+        from io import StringIO
+        from core.models import DemoDataset
+        reviewed = Researcher.objects.create(full_name='Explicit fixture',email='fixture@example.invalid')
+        real = Researcher.objects.create(full_name='Real fixture',email='real@example.invalid')
+        call_command('register_legacy_demo',researcher_ids=str(reviewed.pk),stdout=StringIO())
+        self.assertFalse(DemoDataset.objects.exists())
+        call_command('register_legacy_demo',researcher_ids=str(reviewed.pk),apply=True,stdout=StringIO())
+        self.assertEqual(DemoDataset.objects.get().records['core.Researcher'],[reviewed.pk])
+        self.assertEqual(Researcher.objects.count(),2)
+        self.assertTrue(Researcher.objects.filter(pk=real.pk).exists())
+
+    def test_external_project_member_blocks_legacy_registration(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from io import StringIO
+        from core.models import DemoDataset
+        reviewed = Researcher.objects.create(full_name='Explicit fixture',email='fixture@example.invalid')
+        real = Researcher.objects.create(full_name='Real fixture',email='real@example.invalid')
+        project = Project.objects.create(pi=reviewed,title='Shared project')
+        ProjectResearcher.objects.create(project=project,researcher=real)
+        with self.assertRaises(CommandError):
+            call_command('register_legacy_demo',researcher_ids=str(reviewed.pk),apply=True,stdout=StringIO())
+        self.assertFalse(DemoDataset.objects.exists())
+        self.assertEqual(Researcher.objects.count(),2)
