@@ -66,3 +66,5 @@ Render/Vercel artifacts
 .vercel/
 # Local development credentials and database state
 server/.local/
+# Public CA bundle is downloaded and validated during the Render build.
+server/.certs/

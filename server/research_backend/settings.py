@@ -123,11 +123,11 @@ DATABASES = {
     )
 }
 
-# 🛠️ MOTOR SEVİYESİNDE SSL: 
-# 'server didn't return client encoding' hatalarının kesin çözümüdür.
+# Build creates a trust bundle containing Mozilla roots and Supabase's official
+# database CA. PGSSLROOTCERT may select a provider-supplied custom certificate.
 DATABASES['default']['OPTIONS'] = {
     'sslmode': 'verify-full',
-    'sslrootcert': os.getenv('PGSSLROOTCERT', '/etc/ssl/certs/ca-certificates.crt'),
+    'sslrootcert': os.getenv('PGSSLROOTCERT', str(BASE_DIR / '.certs' / 'database-ca.pem')),
 }
 DATABASE_SCHEMA = os.getenv('DATABASE_SCHEMA', '')
 DATABASES['default']['OPTIONS'].update(recovery_schema_options(DATABASE_SCHEMA))

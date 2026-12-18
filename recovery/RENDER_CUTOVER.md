@@ -28,4 +28,6 @@ Dağıtım **Live** olduktan sonra `/health/` HTTP200 `{"status":"ok"}` olmalı.
 
 Deploy failed olursa ilk traceback/hata satırını alın; parolalı bağlantı veya key içeren satırları paylaşmayın. Özellikle pooler'ın search_path başlangıç seçeneği ve TLS doğrulaması gerçek bağlantıda burada sınanır. Şema hatasında public fallback/fake migration eklemeyin.
 
+İlk gerçek deploy'da Python3.12.14 ve build başarılı; start sırasında Supabase SSL certificate verify hatası görüldü. Build artık `scripts/prepare_database_ca.py` ile Supabase panelinin resmî CA'sını HTTPS üzerinden indirip Mozilla trust bundle'ına ekler. `sslmode=verify-full` ve hostname doğrulaması açık kalır. Yeni environment değişkeni gerekmez; bu düzeltme için **Deploy latest commit** yeterlidir. PGSSLROOTCERT özel dosya override'ı varsa korunur. Resmî kaynak: [Supabase SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement), [dashboard sertifika URL yapılandırması](https://github.com/supabase/supabase/blob/master/apps/studio/hooks/custom-content/custom-content.json).
+
 **Eski dummy temizliği tamamlanmadı.** Yeni sürüm ve hesaplar canlıda doğrulanıp tam public/DB yedeği güvenceye alındıktan sonra ayrı temizlik planı uygulanır. Yeni backend dağıtılırken eski public tabloları silinmez.
