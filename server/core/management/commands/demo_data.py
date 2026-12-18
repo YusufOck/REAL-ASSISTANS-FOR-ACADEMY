@@ -41,6 +41,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--apply', action='store_true')
         parser.add_argument('--reset', action='store_true')
+        parser.add_argument('--with-admin', action='store_true', help='Include a new demo owner on initial creation; random credentials are stored privately.')
         parser.add_argument('--backup-dir')
         parser.add_argument('--credentials-file')
 
@@ -63,7 +64,7 @@ class Command(BaseCommand):
         if credentials_path.exists():
             raise CommandError('Credentials file already exists; choose a new path to preserve it.')
         credentials_path.parent.mkdir(parents=True, exist_ok=True)
-        include_admin = False
+        include_admin = opts['with_admin']
         credentials=[]
         records={}
         def remember(obj):
@@ -86,7 +87,7 @@ class Command(BaseCommand):
                     # profiles; profile edits and AI jobs may have replaced their IDs.
                     from django.db.models import Q
                     from core.models import AnalysisJob, EntityTag, Notification
-                    include_admin = User.objects.filter(pk__in=existing.records.get('auth.User', [])).filter(Q(is_staff=True) | Q(is_superuser=True)).exists()
+                    include_admin = include_admin or User.objects.filter(pk__in=existing.records.get('auth.User', [])).filter(Q(is_staff=True) | Q(is_superuser=True)).exists()
                     roots = existing.records.get('core.Researcher', [])
                     projects = existing.records.get('core.Project', [])
                     existing.records['core.ResearcherSkill'] = list(ResearcherSkill.objects.filter(researcher_id__in=roots).values_list('pk',flat=True))

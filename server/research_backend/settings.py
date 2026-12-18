@@ -4,6 +4,7 @@ Mühürleme Tarihi: 2026-01-01
 """
 
 import dj_database_url
+from .database_schema import recovery_schema_options, recovery_token_issuer
 from pathlib import Path
 import os
 from datetime import timedelta
@@ -127,6 +128,8 @@ DATABASES['default']['OPTIONS'] = {
     'sslmode': 'verify-full',
     'sslrootcert': os.getenv('PGSSLROOTCERT', '/etc/ssl/certs/ca-certificates.crt'),
 }
+DATABASE_SCHEMA = os.getenv('DATABASE_SCHEMA', '')
+DATABASES['default']['OPTIONS'].update(recovery_schema_options(DATABASE_SCHEMA))
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -164,6 +167,7 @@ CORS_ALLOWED_ORIGINS = [
 
 # JWT Yapılandırması
 SIMPLE_JWT = {
+    'ISSUER': recovery_token_issuer(DATABASE_SCHEMA),
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'AUTH_HEADER_TYPES': ('Bearer',),

@@ -297,6 +297,18 @@ class ProjectSerializer(serializers.ModelSerializer):
     analysis_status = serializers.SerializerMethodField()
     analysis_error = serializers.SerializerMethodField()
 
+    def validate(self, attrs):
+        start = attrs.get('start_date', getattr(self.instance, 'start_date', None))
+        end = attrs.get('end_date', getattr(self.instance, 'end_date', None))
+        if start is not None and end is not None and end < start:
+            raise serializers.ValidationError({'end_date': 'End date must be on or after the start date.'})
+        return attrs
+
+    def validate_estimated_budget(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError('Estimated budget cannot be negative.')
+        return value
+
     def get_analysis_status(self, obj):
         return ResearcherMeSerializer().get_analysis_status(obj)
 

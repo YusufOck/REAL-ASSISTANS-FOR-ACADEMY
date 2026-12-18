@@ -5,12 +5,13 @@ from django.db import migrations, models
 
 def preserve_history(apps, schema_editor):
     Notification = apps.get_model('core', 'Notification')
+    alias = schema_editor.connection.alias
     # Preserve every existing message. Historical duplicates get distinct keys.
-    for pk in Notification.objects.values_list('pk', flat=True).iterator():
-        Notification.objects.filter(pk=pk).update(event_kind=f'legacy:{pk}')
+    for pk in Notification.objects.using(alias).values_list('pk', flat=True).iterator():
+        Notification.objects.using(alias).filter(pk=pk).update(event_kind=f'legacy:{pk}')
     Project = apps.get_model('core', 'Project')
     for old in ('planning', 'active', 'completed'):
-        Project.objects.filter(phase=old).update(phase=old.upper())
+        Project.objects.using(alias).filter(phase=old).update(phase=old.upper())
 
 
 class Migration(migrations.Migration):

@@ -45,6 +45,27 @@ class RecoveryTests(TestCase):
         self.project.refresh_from_db()
         self.assertEqual(self.project.phase, 'ACTIVE')
 
+    def test_project_dates_validate_against_the_existing_partial_update(self):
+        from datetime import date
+        self.client.force_authenticate(self.b.user)
+        self.project.start_date=date(2026,1,1);self.project.end_date=date(2026,6,1);self.project.save()
+        for values in ({'end_date':'2025-12-31'}, {'start_date':'2026-07-01'}):
+            response=self.client.patch(f'/api/projects/{self.project.pk}/',values,format='json')
+            self.assertEqual(response.status_code,400)
+            self.assertIn('end_date',response.data)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.start_date,date(2026,1,1))
+        self.assertEqual(self.project.end_date,date(2026,6,1))
+        self.assertEqual(self.client.patch(f'/api/projects/{self.project.pk}/',{'end_date':None},format='json').status_code,200)
+
+    def test_negative_budget_and_reversed_dates_cannot_be_created(self):
+        self.client.force_authenticate(self.b.user)
+        for values in ({'estimated_budget':'-1.00'}, {'start_date':'2026-06-01','end_date':'2026-01-01'}):
+            response=self.client.post('/api/projects/',{'title':'Invalid project',**values},format='json')
+            self.assertEqual(response.status_code,400)
+        self.assertFalse(Project.objects.filter(title='Invalid project').exists())
+        self.assertFalse(AnalysisJob.objects.exists())
+
     def test_private_project_actions_require_visibility(self):
         for path in ('', 'suggestions/', 'researchers/', 'funding/'):
             self.assertEqual(self.client.get(f'/api/projects/{self.project.pk}/'+path).status_code, 404)

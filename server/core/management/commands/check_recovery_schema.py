@@ -6,7 +6,7 @@ from core.recovery_schema import assert_cleanup_schema
 
 class Command(BaseCommand):
     requires_system_checks = []
-    help = 'Read-only recovery gate for migration history, mapped columns and external foreign keys.'
+    help = 'Read-only recovery gate for migration history, columns/types, effective RLS and external foreign keys.'
 
     def handle(self, *args, **opts):
         with transaction.atomic():

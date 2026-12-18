@@ -11,8 +11,5 @@ pip install -r requirements.txt
 # Bu işlem veritabanı bağlantısı gerektirmediği için build aşamasında güvenlidir.
 python manage.py collectstatic --no-input
 
-# ⚠️ ÖNEMLİ NOT (Mentor Uyarısı):
-# 'python manage.py migrate' komutunu build.sh içinde çalıştırmak risklidir.
-# Veritabanı şeması güncellemelerini Render panelindeki "Start Command" 
-# kısmına eklemeni öneririm. Örn:
-# cd server && python manage.py migrate --noinput && gunicorn ...
+# Migration ve veri kurulumunu gözden geçirilmiş operatör adımında çalıştırın.
+# Build/start komutlarına otomatik migration veya silme eklemeyin.

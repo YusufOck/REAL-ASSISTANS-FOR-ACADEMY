@@ -1,8 +1,10 @@
 # ResearchOS kurtarma ve devam rehberi
 
+**Güncel canlı yol:** [Özel şema kurtarma planı](recovery/PRIVATE_SCHEMA_RECOVERY.md). Tüm canlı metadata geldi; uyumsuz eski public tablolarını mevcut ORM ile temizlemeyin. Yeni şema ve 4 erişilebilir hesabı SQL Editor'de kuran özel dosya hazır. Aşağıdaki eski public migration/legacy kayıt adımları yalnızca uyumlu şemalar için geçerlidir; gerçek public şemaya uygulanmaz. Backend deployment ve yedekli eski veri temizliği henüz yapılmadı.
+
 ## Durum ve güvenli sınırlar
 
-Kod ve testler bu checkout'ta hazırlanıyor. Canlıya deployment veya Supabase üzerinde migration/silme yapılmadı. Canlı bağlantı ayarı mevcut, fakat bu ortamda doğrudan PostgreSQL DNS çözümlemesi başarısız; parola henüz doğrulanmış değil. Doğrudan TCP erişimi olan bir bağlantı yolu sağlanmadan veritabanı işlemleri ilerletilmemeli. HTTPS üzerinden çalışan Gemini anahtarı bu sorundan bağımsızdır.
+Kod ve testler bu checkout'ta hazır. Canlıya deployment veya Supabase üzerinde migration/silme yapılmadı. Canlı bağlantı ayarı mevcut, fakat bu ortamda PostgreSQL TCP kapalı; parola henüz agent tarafından doğrulanmadı. Kullanıcı SQL Editor üzerinden metadata getirdi ve yeni özel şemayı bu yoldan kurabilecek. Tam SQL dosyası `.academy/recovery-install-final.sql`; uygulama ve doğrulama yolu yukarıdaki özel şema planındadır. HTTPS üzerinden çalışan Gemini anahtarı doğrulandı.
 
 `RECOVERY_CHECKPOINT.md` kesintiden sonra devam noktasıdır. `/workspace/RESEARCHOS-INCELEME.md` eski bulguları içerir; güncel düzeltme durumu checkpoint ve test sonuçlarıdır.
 
