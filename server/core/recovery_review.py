@@ -45,17 +45,24 @@ def review_inventory(payload):
     unknown = sorted(set(applied) - set(known))
     if unknown:
         errors.append('Inventory includes migrations absent from this checkout: '+', '.join(unknown))
-    if not unknown and set(applied) != set(known[:len(applied)]):
+    known_applied = set(applied) & set(known)
+    complete_prefix = known_applied == set(known[:len(known_applied)])
+    if not complete_prefix:
         errors.append('Applied migrations are not a complete prefix of the local migration history.')
     if counts['staff'] > counts['users'] or counts['unlinked_users'] > counts['users']:
         errors.append('Account counts are inconsistent.')
 
     differences = {}
-    if not errors:
-        if applied:
-            last = known[len(applied)-1]
+    # Unknown branches must still block recovery. Comparing their known prefix
+    # is diagnostic only: it exposes extra live fields without inventing their
+    # types or treating the unknown migration operations as no-ops.
+    comparison_basis = None
+    if complete_prefix:
+        if known_applied:
+            last = known[len(known_applied)-1]
             state = loader.project_state([('core', last)])
             expected = {model._meta.db_table: {field.column for field in model._meta.concrete_fields} for model in state.apps.get_models() if model._meta.db_table in TABLES}
+            comparison_basis = last
         else:
             expected = {}
         for table in TABLES:
@@ -72,6 +79,8 @@ def review_inventory(payload):
         'counts': {key: counts[key] for key in allowed_counts},
         'errors': errors,
         'column_differences': differences,
+        'column_comparison_basis': comparison_basis,
+        'column_comparison_diagnostic_only': bool(unknown),
         'pending_migrations': [name for name in known if name not in applied],
         'review_scope': 'Migration history and column names only. Types, constraints, a full backup and a staging rehearsal remain required.',
         'database_writes_performed': False,

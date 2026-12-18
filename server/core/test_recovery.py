@@ -521,3 +521,70 @@ class OfflineInventoryReviewTests(TestCase):
         report=review_inventory(payload)
         self.assertFalse(report['review_passed'])
         self.assertTrue(any('no declared' in message for message in report['errors']))
+
+    def test_unknown_branch_still_blocks_but_exposes_extra_live_columns(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory('0021_researcher_is_analyzing')
+        payload['core_migrations'] += ['0005_projectresearcher_contribution_pct_and_more', '0011_project_budget_researcher_idx_researcher_name_and_more']
+        payload['columns']['project'] += ['budget', 'updated_at']
+        payload['columns']['researcher'].append('updated_at')
+        with self.assertNumQueries(0):report=review_inventory(payload)
+        self.assertFalse(report['review_passed'])
+        self.assertTrue(report['column_comparison_diagnostic_only'])
+        self.assertEqual(report['column_comparison_basis'],'0021_researcher_is_analyzing')
+        self.assertEqual(report['column_differences']['project']['extra_columns'],['budget','updated_at'])
+        self.assertEqual(report['column_differences']['researcher']['extra_columns'],['updated_at'])
+
+    def test_gapped_history_is_not_used_for_column_comparison(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory();payload['core_migrations'].pop(2)
+        report=review_inventory(payload)
+        self.assertIsNone(report['column_comparison_basis'])
+        self.assertEqual(report['column_differences'],{})
+
+
+class CleanupSchemaGuardTests(TestCase):
+    def test_unknown_migration_blocks_registration_without_writes(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.db.migrations.recorder import MigrationRecorder
+        from core.models import DemoDataset
+        from io import StringIO
+        owner=User.objects.create_superuser(username='schema-owner',password='Fixture-password-94!')
+        MigrationRecorder(connection).record_applied('core','0011_project_budget_researcher_idx_researcher_name_and_more')
+        with self.assertRaisesMessage(CommandError,'unknown core migration history'):
+            call_command('register_legacy_demo',all_accounts_confirmed=True,apply=True,stdout=StringIO())
+        self.assertFalse(DemoDataset.objects.exists())
+        self.assertTrue(User.objects.filter(pk=owner.pk).exists())
+
+    def test_unmapped_column_blocks_reset_before_backup_or_deletion(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from io import StringIO
+        from pathlib import Path
+        from types import SimpleNamespace
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)
+            call_command('demo_data',apply=True,credentials_file=str(path/'original.json'),stdout=StringIO())
+            users=list(User.objects.values_list('pk','password'))
+            describe=connection.introspection.get_table_description
+            def legacy_columns(cursor, table):
+                columns=list(describe(cursor,table))
+                return columns+[SimpleNamespace(name='updated_at')] if table=='researcher' else columns
+            with patch.object(connection.introspection,'get_table_description',side_effect=legacy_columns):
+                with self.assertRaisesMessage(CommandError,'unmapped or missing columns'):
+                    call_command('demo_data',apply=True,reset=True,credentials_file=str(path/'replacement.json'),backup_dir=str(path/'backup'),stdout=StringIO())
+            self.assertEqual(list(User.objects.values_list('pk','password')),users)
+            self.assertFalse((path/'replacement.json').exists())
+            self.assertFalse((path/'backup').exists())
+
+    def test_pending_core_migration_blocks_recovery_writes(self):
+        from core.recovery_schema import assert_cleanup_schema
+        from core.management.commands.demo_data import DELETE_ORDER
+        from django.db.migrations.recorder import MigrationRecorder
+        from django.core.management.base import CommandError
+        leaf=MigrationExecutor(connection).loader.graph.leaf_nodes('core')[0]
+        MigrationRecorder(connection).record_unapplied(*leaf)
+        with self.assertRaisesMessage(CommandError,'must be applied first'):
+            assert_cleanup_schema(connection,DELETE_ORDER+['core.DemoDataset'])

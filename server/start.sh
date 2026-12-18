@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 
 # Read-only gate: a deployment never silently applies an unreviewed migration.
 python manage.py migrate --check --noinput
+python manage.py check_recovery_schema
 python manage.py check
 
 gunicorn research_backend.wsgi:application \

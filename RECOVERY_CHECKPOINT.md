@@ -4,7 +4,7 @@
 İncelemedeki sorunları düzelt, eski dummy verileri güvenli temizle ve giriş yapılabilen yeni demo veriler ekle. Kullanıcı kesintiden sonra bu dosyadan devam edilmesini istedi. Önce bu dosyayı ve RECOVERY_RUNBOOK.md'yi oku; çalışmayı sıfırdan başlatma.
 
 ## Son doğrulanmış sonuç
-- 58 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
+- PostgreSQL 16.2 üzerinde 66 backend testi geçti; gerçek migration zinciri, eski şemadan yükseltme, yedekten geri yükleme ve dış tabloya zincirleme silme koruması dahil. SQLite'ta 63 test geçti, PostgreSQL'e özel 3 test atlandı.
 - 5 frontend testi geçti; eşzamanlı token yenileme, başarısız login, sayfalama ve radar normalizasyonu dahil.
 - `npm run lint`, `npm run build`, migration drift kontrolü ve `git diff --check` geçti.
 - Headless Chromium: masaüstü login/radar/öneri, yerel API'ye yetenek kaydı, süresi dolan JWT'nin yenilenmesi, rol kontrolü, dizin/proje detayları ve mobil kayıt geçti. Testler ayrı `/workspace/.academy/e2e-latest.sqlite3` kopyasını kullandı.
@@ -24,7 +24,9 @@
 - [x] Envanter, onaylı legacy ID kaydı, yedekli demo sıfırlama ve reindex yönetim komutları.
 
 ## Kesinlikle tamamlanmayan canlı işler
-- [ ] Supabase bağlantı/parola doğrulaması ve salt okunur gerçek envanter.
+- [x] Kullanıcı Supabase SQL Editor'den salt okunur gerçek sayım/kolon/migration envanterini getirdi; özel dosyaya kaydedildi.
+- [ ] Doğrudan Supabase bağlantı/parola doğrulaması. Ortamın PostgreSQL TCP engeli devam ediyor.
+- [ ] Canlı geçmişteki iki ek migration kaydını ve üç ek kolonu uzlaştırma; ikinci salt okunur sorgunun çıktısı gerekiyor.
 - [x] Kullanıcı mevcut araştırmacı hesaplarının tamamının kendisinin oluşturduğu dummy hesaplar olduğunu doğruladı.
 - [ ] Envanterden mevcut tam hedef ID kümesini alma (ağ erişimi bekliyor).
 - [ ] Üretim yedeği ve staging şema/migration yükseltme doğrulaması.
@@ -47,8 +49,8 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 
 ## Sonraki devam adımları
 1. `git status` ve son commit'i kontrol et; mevcut kullanıcı değişikliklerini koru.
-2. Yeni kullanıcı cevabını uygula; DATABASE_URL presence/status ve salt okunur bağlantıyı tekrar kontrol et. Secret değerlerini hiçbir çıktıya yazma.
-3. Ağ erişimi sağlanınca `database_inventory` ile özel envanter al; gerçek şema ve migration geçmişini karşılaştır. Üretim migration'larını staging kopyasında ve yedekle doğrula.
+2. Kullanıcının SQL Editor envanteri geldi; aynı ilk sorguyu veya parola teyidini yeniden isteme. `/workspace/.academy/live-inventory.json` ve `live-review-detailed.json` dosyalarını oku. Henüz doğrudan DB bağlantısı yok; aynı ağ koşullarında DNS denemelerini yineleme.
+3. `server/scripts/supabase_schema_details.sql` çıktısını incele. Orijinal 0005 kaynağı `recovery/legacy_migrations/` altında arşivlendi; 0011 kaynak dosyası erişilen uzak dallarda bulunamadı. Canlı geçmiş/kolon farklarını tahminle veya `--fake` ile geçme. Tam yedek ve gerçek şema kopyasında PostgreSQL prova olmadan yükseltme yok.
 4. Kullanıcının tüm hesapların dummy olduğu onayına dayanarak `register_legacy_demo --all-accounts-confirmed` dry run ile tam hedef kümesini incele. Dar ID modunun korumalarını kaldırma; tam kapsamda yönetici erişiminin yenilenmesi ve dış referans denetimleri korunur.
 5. Kayıt listesi/yedekler doğrulanınca `demo_data --reset` çalıştır; yeni hesapların giriş ve uçtan uca ekip akışını doğrula. Canlıya deployment ancak veri/şema hazırlığı tamamlandıktan sonra yapılmalı.
 
@@ -78,4 +80,17 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 - Kolon incelemesi yalnızca kolon adlarını ve migration geçmişini kapsar; kolon tipleri/constraint'ler, tam yedek ve PostgreSQL staging provası hâlâ ayrıca gereklidir.
 - Yerel salt okunur envanterde CLI gerçek dosyayla çalıştırıldı: inceleme geçti, fark yok, bekleyen migration yok. Bu canlı Supabase sonucu değildir.
 - Temiz Django 5.2 ortamında toplam 58 backend testi geçti.
-- Son kullanıcı yalnızca “devam et” dedi; canlı JSON sonucu veya alternatif erişim sağlamadı. Kullanıcıdan SQL Editor'de salt okunur sorguyu çalıştırıp JSON'u paylaşması istendi; sonuç bekleniyor. Canlıya yazma/silme/deployment yapılmadı.
+- Bu aşamada ilk SQL Editor sonucu bekleniyordu; sonuç sonraki adımda geldi. Güncel engel ve beklenen ikinci sorgu aşağıdaki adım 5'tedir. Canlıya yazma/silme/deployment yapılmadı.
+
+## Kurtarma adımı 5 — gerçek canlı envanter ve PostgreSQL doğrulaması
+- Kullanıcı ilk sorgunun sonucunu getirdi: **28 auth kullanıcısı, 1 staff/superuser, 105 araştırmacı, 57 proje, profili olmayan 1 auth hesabı**. Tümü dummy olduğu önceki onay geçerlidir; tekrar sorma.
+- Orijinal JSON `/workspace/.academy/live-inventory.json` (600), çevrimdışı rapor `live-review-detailed.json`. Rapor başarısızdır; yükseltme engelleri gerçektir. Kaynakta olmayan `0005_projectresearcher_contribution_pct_and_more` ve `0011_project_budget_researcher_idx_researcher_name_and_more` kayıtları var. Bilinen 0021 durumuna göre ek kolonlar: `project.budget`, `project.updated_at`, `researcher.updated_at`.
+- Tüm uzak dallar fetch edilip geçmiş arandı. 0005'in asıl dosyası `origin/backendpartYusuf` / `062e1c97c49afe5e7a2e48a5fd25dfaa73080026` içinde bulundu ve `.py.txt` olarak arşivlendi. Django graph'ına eklenmedi; mevcut 0005 ile işlemleri örtüşüyor. 0011'in asıl dosyası bulunamadı. Detay: `recovery/legacy_migrations/README.md`.
+- Offline reviewer artık bilinmeyen migration engelini koruyarak bilinen prefix ile **yalnızca tanısal** kolon farklarını da gösterir. Filtrelenmiş geçmişi gerçek envanter diye kullanmaz.
+- `assert_cleanup_schema`, kayıt/seed/reset öncesinde bilinmeyen veya bekleyen core migration, ORM dışında kalan kolon ve PostgreSQL'de yedek planı dışındaki tabloların FK bağlantılarını engeller. Böylece Django fixture'ına girmeyen veriler sessizce silinmez. M2M through kolonları da kontrol edilir. Bu kapı tam yedeğin veya tip/constraint doğrulamasının yerine geçmez.
+- Yeni `check_recovery_schema` salt okunur komutu üretim başlangıcına da eklendi. Migration kontrolünden sonra şema farkı varsa web/worker başlamaz. Yerel asıl SQLite DB üzerinde geçti.
+- `pgserver==0.1.4` araç amaçlı `/workspace/.academy/pg-tools` içine kullanıcı düzeyinde kuruldu; uygulama bağımlılığı değildir. PostgreSQL **16.2**, yalnızca `/workspace/.academy/pg-rehearsal` Unix soketini dinliyor; TCP veya canlı bağlantı kullanmıyor. Araç runtime klasörü `.academy/pg-runtime`.
+- Test ayarı `/workspace/.academy/settings_pg_rehearsal.py` yalnızca bu soketi kabul eder, canlı DATABASE_URL okumaz. Test komutu: `PYTHONPATH=/workspace/.academy /workspace/.academy/clean-python52/bin/python server/manage.py test core --settings=settings_pg_rehearsal --noinput`. 66/66 geçti. SQLite 63 geçti + 3 PG testi atlandı. Model drift/shell syntax/diff kontrolleri geçti. Frontend değişmedi.
+- Ortam uyanınca yerel PG durmuşsa `/workspace/.academy/pg-tools/bin/python /workspace/.academy/start-pg-rehearsal.py` ile yalnızca bu özel test sunucusunu yeniden başlat. Asıl uygulama SQLite kullanmayı sürdürür; PG kurulumu canlı Supabase erişimi açmaz.
+- SQL dosyası `server/scripts/supabase_schema_details.sql`: yalnızca üç ek kolonun kesin tip/default/null bilgisi, etkilenen üç tablonun indeks/constraint bilgisi, trigger adları ve ilgili migration zamanları. PG testinde sentetik kolonlarla doğru metadata ürettiği ve `transaction_read_only=on` olduğu doğrulandı. Bu testteki kolon tipleri canlı tipler değildir.
+- Kullanıcıya ikinci sorgu dosyasını SQL Editor'de çalıştırıp JSON'u paylaşması için soru gönderildi; bu çıktı bekleniyor. **Canlı migration/silme/deployment yok; main değişmedi.** Sonraki işlem bu çıktıyı almak ve farkları koruyarak bir uzlaştırma planı hazırlamaktır.

@@ -1,11 +1,12 @@
 """Register reviewed legacy IDs; never infer that a real-looking user is dummy."""
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
 from django.contrib.admin.models import LogEntry
 from core.models import FundingAgencyGrant, AnalysisJob, AuthorPublication, CollaborationRequest, DemoDataset, EntityTag, Notification, Project, ProjectResearcher, Publication, Researcher, ResearcherSkill
-from core.management.commands.demo_data import NAME, preflight
+from core.management.commands.demo_data import DELETE_ORDER, NAME, preflight
+from core.recovery_schema import assert_cleanup_schema
 
 
 class Command(BaseCommand):
@@ -18,6 +19,8 @@ class Command(BaseCommand):
         parser.add_argument('--apply', action='store_true')
 
     def handle(self, *args, **opts):
+        if opts['apply']:
+            assert_cleanup_schema(connection, DELETE_ORDER + ['core.DemoDataset'])
         all_accounts = opts['all_accounts_confirmed']
         if all_accounts:
             ids = list(Researcher.objects.values_list('pk', flat=True))

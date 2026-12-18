@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 from core.models import DemoDataset, Department, Project, ProjectResearcher, Researcher, ResearcherSkill, Skill
+from core.recovery_schema import assert_cleanup_schema
 
 NAME = 'researchos-demo-v1'
 DELETE_ORDER = ['admin.LogEntry', 'core.AnalysisJob', 'core.Notification', 'core.CollaborationRequest', 'core.AuthorPublication', 'core.Publication', 'core.FundingAgencyGrant', 'core.ProjectResearcher', 'core.Project', 'core.ResearcherSkill', 'core.EntityTag', 'core.Researcher', 'auth.User', 'core.Department', 'core.Skill', 'core.Tag', 'core.FundingAgency']
@@ -48,6 +49,7 @@ class Command(BaseCommand):
         self.stdout.write(json.dumps({'counts': counts, 'database_vendor': connection.vendor, 'mode': 'apply' if opts['apply'] else 'dry-run'}))
         if not opts['apply']:
             return
+        assert_cleanup_schema(connection, DELETE_ORDER + ['core.DemoDataset'])
         credentials_path = Path(opts['credentials_file']) if opts['credentials_file'] else None
         if not credentials_path:
             raise CommandError('--credentials-file is required; credentials must be stored outside the repository.')
@@ -75,6 +77,7 @@ class Command(BaseCommand):
                     # Serialize cleanup with concurrent writes, including FK inserts.
                     tables = [apps.get_model(name)._meta.db_table for name in DELETE_ORDER] + [DemoDataset._meta.db_table]
                     connection.cursor().execute('LOCK TABLE ' + ', '.join(connection.ops.quote_name(t) for t in tables) + ' IN SHARE ROW EXCLUSIVE MODE')
+                    assert_cleanup_schema(connection, DELETE_ORDER + ['core.DemoDataset'])
                 existing=DemoDataset.objects.select_for_update().filter(name=NAME).first()
                 if existing:
                     if not opts['backup_dir']:
