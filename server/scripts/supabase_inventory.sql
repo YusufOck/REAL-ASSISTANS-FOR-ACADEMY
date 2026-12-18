@@ -17,7 +17,7 @@ SELECT jsonb_build_object(
             SELECT table_name, jsonb_agg(column_name ORDER BY ordinal_position) AS columns
             FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name IN
-                ('researcher','project','project_researcher','researcher_skill','notification','collaboration_request')
+                ('researcher','project','project_researcher','researcher_skill','notification','collaboration_request','core_analysisjob','core_demodataset')
             GROUP BY table_name
         ) grouped_columns
     )

@@ -464,3 +464,60 @@ class AdminSkillConsistencyTests(TestCase):
         self.assertEqual(self.profile.skills,{'Python':80})
         self.assertEqual(ResearcherSkill.objects.get(researcher=self.profile).level,80)
         self.assertEqual(AnalysisJob.objects.get().kind,'embedding')
+
+
+class OfflineInventoryReviewTests(TestCase):
+    def inventory(self, last=None):
+        from core.recovery_review import TABLES
+        loader=MigrationExecutor(connection).loader
+        leaf=loader.graph.leaf_nodes('core')[0]
+        names=[name for app,name in loader.graph.forwards_plan(leaf) if app=='core']
+        last=last or leaf[1]
+        applied=names[:names.index(last)+1]
+        state=loader.project_state([('core',last)])
+        columns={model._meta.db_table:[field.column for field in model._meta.concrete_fields] for model in state.apps.get_models() if model._meta.db_table in TABLES}
+        return {'counts':{'users':3,'staff':1,'researchers':2,'unlinked_users':1,'projects':1},'columns':columns,'core_migrations':applied}
+
+    def test_valid_review_does_not_open_any_database_connection(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory()
+        with self.assertNumQueries(0):report=review_inventory(payload)
+        self.assertTrue(report['review_passed'])
+        self.assertEqual(report['pending_migrations'],[])
+        self.assertFalse(report['database_writes_performed'])
+
+    def test_missing_critical_column_blocks_migration(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory();payload['columns']['researcher'].remove('role')
+        report=review_inventory(payload)
+        self.assertFalse(report['review_passed'])
+        self.assertIn('role',report['column_differences']['researcher']['missing_columns'])
+
+    def test_gapped_history_is_never_treated_as_an_upgrade_plan(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory();payload['core_migrations'].pop(1)
+        report=review_inventory(payload)
+        self.assertFalse(report['review_passed'])
+        self.assertTrue(any('prefix' in message for message in report['errors']))
+
+    def test_editor_wrapper_and_valid_legacy_schema_produce_pending_plan(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory('0021_researcher_is_analyzing')
+        report=review_inventory([{'recovery_inventory':payload}])
+        self.assertTrue(report['review_passed'])
+        self.assertIn('0027_alter_researcherskill_level',report['pending_migrations'])
+
+    def test_columns_ahead_of_recorded_history_require_manual_review(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory('0021_researcher_is_analyzing')
+        payload['columns']['researcher'].append('embedding_model')
+        report=review_inventory(payload)
+        self.assertFalse(report['review_passed'])
+        self.assertIn('embedding_model',report['column_differences']['researcher']['extra_columns'])
+
+    def test_existing_data_without_any_history_is_not_treated_as_fresh_database(self):
+        from core.recovery_review import review_inventory
+        payload=self.inventory();payload['core_migrations']=[];payload['columns']={}
+        report=review_inventory(payload)
+        self.assertFalse(report['review_passed'])
+        self.assertTrue(any('no declared' in message for message in report['errors']))

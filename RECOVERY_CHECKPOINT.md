@@ -4,7 +4,7 @@
 İncelemedeki sorunları düzelt, eski dummy verileri güvenli temizle ve giriş yapılabilen yeni demo veriler ekle. Kullanıcı kesintiden sonra bu dosyadan devam edilmesini istedi. Önce bu dosyayı ve RECOVERY_RUNBOOK.md'yi oku; çalışmayı sıfırdan başlatma.
 
 ## Son doğrulanmış sonuç
-- 52 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
+- 58 backend testi geçti; gerçek migration zinciri ve eski şemadan yükseltme testi dahil.
 - 5 frontend testi geçti; eşzamanlı token yenileme, başarısız login, sayfalama ve radar normalizasyonu dahil.
 - `npm run lint`, `npm run build`, migration drift kontrolü ve `git diff --check` geçti.
 - Headless Chromium: masaüstü login/radar/öneri, yerel API'ye yetenek kaydı, süresi dolan JWT'nin yenilenmesi, rol kontrolü, dizin/proje detayları ve mobil kayıt geçti. Testler ayrı `/workspace/.academy/e2e-latest.sqlite3` kopyasını kullandı.
@@ -32,7 +32,7 @@
 
 DATABASE_URL artık ortamda mevcut ve runtime binding ready. Host, kullanıcının verdiği `aws-1-ap-south-1.pooler.supabase.com:5432` ile eşleşti. Normal ve dış sandbox denemeleri DNS çözümlemesinde başarısız oldu. Doğrudan Google host DNS'i de çözümlenemiyor; HTTPS proxy üzerinden Gemini çalışıyor. VPN yok. Parolanın yanlış olduğunu varsayma ve yeni parola isteme; önce desteklenen PostgreSQL TCP/DNS yolunu sağla. **Canlı Supabase'e hiçbir yazma, migration veya silme yapılmadı.**
 
-Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.” Mevcut Supabase araştırmacı hesaplarının tümü için temizlik yetkisi verilmiştir; yeniden tek tek hesap teyidi isteme. Bağlantı açılınca salt okunur envanterdeki tüm mevcut araştırmacı ID’lerini hedef planına al. Staff/superuser veya domain dışı bağımlılık görülürse erişim sürekliliğini ve yedekleri ayrıca koru. Auth tablosunda araştırmacı profiline bağlanmamış eski hesapları da envanterde ayrıca değerlendir; mevcut legacy kayıt komutu yalnızca verilen araştırmacı köklerini ve onlara bağlı hesapları kapsıyor. Tüm eski hesapları temizleme tamamlandı diye raporlama. Ad/e-posta deseninden tahmin yürütmeye gerek yok. Gerekirse `server/scripts/supabase_inventory.sql` sahibinin Supabase SQL Editor'ünde salt okunur çalıştırılabilir. Çıktı kişisel veri içerir; özel tutulmalı.
+Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.” Mevcut Supabase araştırmacı hesaplarının tümü için temizlik yetkisi verilmiştir; yeniden tek tek hesap teyidi isteme. Bağlantı açılınca salt okunur envanterdeki tüm mevcut araştırmacı ID’lerini hedef planına al. Staff/superuser veya domain dışı bağımlılık görülürse erişim sürekliliğini ve yedekleri ayrıca koru. Auth tablosunda araştırmacı profiline bağlanmamış eski hesapları da envanterde ayrıca değerlendir; Dar `--researcher-ids` modu yalnızca verilen araştırmacı köklerini kapsar; kullanıcının tüm hesapların dummy olduğu onayı için `--all-accounts-confirmed` modu bağlanmamış hesapları ve eski yöneticileri de kapsar. Tüm eski hesapları temizleme tamamlandı diye raporlama. Ad/e-posta deseninden tahmin yürütmeye gerek yok. Gerekirse `server/scripts/supabase_inventory.sql` sahibinin Supabase SQL Editor'ünde salt okunur çalıştırılabilir. Çıktı kişisel veri içerir; özel tutulmalı.
 
 ## Dosyalar ve çalışan yerel ortam
 - Repo: `/workspace/REAL-ASSISTANS-FOR-ACADEMY`. Yerel kurtarma dalı: `recovery/secure-academic-workflows` (son commit için `git log -1`). Kurtarma dalı GitHub'a push edildi; main ve canlı deployment değiştirilmedi.
@@ -49,7 +49,7 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 1. `git status` ve son commit'i kontrol et; mevcut kullanıcı değişikliklerini koru.
 2. Yeni kullanıcı cevabını uygula; DATABASE_URL presence/status ve salt okunur bağlantıyı tekrar kontrol et. Secret değerlerini hiçbir çıktıya yazma.
 3. Ağ erişimi sağlanınca `database_inventory` ile özel envanter al; gerçek şema ve migration geçmişini karşılaştır. Üretim migration'larını staging kopyasında ve yedekle doğrula.
-4. Kullanıcının tüm hesapların dummy olduğu onayına dayanarak envanterden çıkarılan tam ID kümesiyle `register_legacy_demo` dry run; dış referans/staff engellerini kaldırma.
+4. Kullanıcının tüm hesapların dummy olduğu onayına dayanarak `register_legacy_demo --all-accounts-confirmed` dry run ile tam hedef kümesini incele. Dar ID modunun korumalarını kaldırma; tam kapsamda yönetici erişiminin yenilenmesi ve dış referans denetimleri korunur.
 5. Kayıt listesi/yedekler doğrulanınca `demo_data --reset` çalıştır; yeni hesapların giriş ve uçtan uca ekip akışını doğrula. Canlıya deployment ancak veri/şema hazırlığı tamamlandıktan sonra yapılmalı.
 
 ## Kurtarma adımı 2 — son ekler
@@ -68,6 +68,14 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 - Ham AI metadata admin formunda salt okunur; iş birliği onayı admin formundan bağımsız, eksik üyelik oluşturacak şekilde değiştirilemiyor. Proje metni admin'den değişince yeniden analiz kuyruğa alınıyor.
 - 0–100 puan doğrulayıcıları ve açıklaması `0027_alter_researcherskill_level` ile tutarlı; eski değerler körlemesine ölçeklenmedi/silinmedi.
 - Yalnızca farklı bölüm bilgisi, uzmanlık eşleşmesi olmadan aday önerisi üretmiyor; yönetici/boş uzmanlık profilleri önerilmiyor.
-- Temiz Python 3.12 / Django 5.2.20 LTS ortamında 52 backend testi geçti. 0021'den en son migration'a veri koruyan yükseltme testi dinamik son migration'ı kullanıyor.
+- Temiz Python 3.12 / Django 5.2.20 LTS ortamında 58 backend testi geçti. 0021'den en son migration'a veri koruyan yükseltme testi dinamik son migration'ı kullanıyor.
 - GitHub kurtarma dalı mevcut; main/live değiştirilmedi. İlk canlı adım kullanıcıdan gelecek salt okunur Supabase envanteri veya Render Shell erişimidir.
 - Agent browser üzerinden Supabase sayfası açılmadı ve hesap oturumu yoklanmadı; yalnızca tarayıcı kullanım koşulları okundu. Panelde işlem yapılmış gibi raporlama.
+
+## Kurtarma adımı 4 — envanter inceleme kapısı
+- Yeni `review_recovery_inventory --input ... --output ...` komutu SQL Editor JSON'unu gerçek migration durumuyla **veritabanına bağlanmadan** karşılaştırır.
+- Eksik/önden eklenmiş kolon, migration geçmişinde boşluk, kaynakta olmayan migration ve geçmişi olmayan mevcut veriler yükseltme öncesi engel olarak raporlanır. Kör `--fake` yapılmaz.
+- Kolon incelemesi yalnızca kolon adlarını ve migration geçmişini kapsar; kolon tipleri/constraint'ler, tam yedek ve PostgreSQL staging provası hâlâ ayrıca gereklidir.
+- Yerel salt okunur envanterde CLI gerçek dosyayla çalıştırıldı: inceleme geçti, fark yok, bekleyen migration yok. Bu canlı Supabase sonucu değildir.
+- Temiz Django 5.2 ortamında toplam 58 backend testi geçti.
+- Son kullanıcı yalnızca “devam et” dedi; canlı JSON sonucu veya alternatif erişim sağlamadı. Kullanıcıdan SQL Editor'de salt okunur sorguyu çalıştırıp JSON'u paylaşması istendi; sonuç bekleniyor. Canlıya yazma/silme/deployment yapılmadı.
