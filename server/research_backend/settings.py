@@ -31,6 +31,7 @@ ALLOWED_HOSTS = [
     'reserchos.com.tr', 
     'www.reserchos.com.tr', 
     'real-assistans-for-academy-cbun.onrender.com',
+    'real-assistans-for-academy.onrender.com',
     'localhost',
     '127.0.0.1'
 ]

@@ -2,6 +2,10 @@
 
 Kullanıcı yeni şemanın Supabase SQL Editor kurulum sonucunu getirdi: users=4, staff=1, researchers=4, projects=1, completed_ai_jobs=5, recovery_installed=true. Ardından Render panelinde servisin göründüğünü doğruladı. Kod kurtarma dalında; main ve çalışan Render sürümü henüz değiştirilmedi.
 
+Kullanıcının ekran görüntüsündeki gerçek servis `REAL-ASSISTANS-FOR-ACADEMY`, adresi `https://real-assistans-for-academy.onrender.com`. Servis **Suspended by you** durumunda, branch main ve görünen commit d06a125. Önceki kodda yer alan `-cbun` adresi bu servisin adresi değildir. Yeni host backend ALLOWED_HOSTS ve frontend production varsayılanına eklendi. Vercel Environment içinde ayrıca VITE_API_URL tanımlıysa bu gerçek adrese güncellenmelidir.
+
+Ekrandaki Settings sayfasının sağındaki **Build** bağlantısı ilgili alanlara atlar. Alanların yanındaki Edit ile aşağıdaki değerler kaydedilir. Environment ve başlangıç ayarları tamamlandıktan sonra üst mor banttaki **Resume service** ile askı durumu kaldırılır; ardından dağıtım durumu incelenir. Sol üstteki geri oklu Environment bağlantısının servis environment variable düzenleyicisi olduğu varsayılmamalıdır.
+
 GitHub repository'si `YusufOck/REAL-ASSISTANS-FOR-ACADEMY` olan mevcut backend servisinde ayarlar:
 
 | Render alanı | Değer |
