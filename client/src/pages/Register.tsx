@@ -24,6 +24,10 @@ export default function Register() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [departments, setDepartments] = useState<{ department_id: number; name: string }[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
+  const [departmentsSlow, setDepartmentsSlow] = useState(false);
+  const [departmentsError, setDepartmentsError] = useState('');
+  const [departmentAttempt, setDepartmentAttempt] = useState(0);
 
   const [formData, setFormData] = useState({
     full_name: "",
@@ -33,22 +37,36 @@ export default function Register() {
     department_id: "",
   });
 
-  // 🛡️ MANTIK KORUNDU: Fetch Departments
   useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const slowTimer = window.setTimeout(() => {
+      if (active) setDepartmentsSlow(true);
+    }, 8000);
     const fetchDepartments = async () => {
+      setDepartmentsLoading(true);
+      setDepartmentsSlow(false);
+      setDepartmentsError('');
       try {
-        const response = await getAll<{ department_id: number; name: string }>("/departments/");
-        const rawData = response;
-        const list = rawData;
-        setDepartments(list);
+        const list = await getAll<{ department_id: number; name: string }>("/departments/", { signal: controller.signal, timeout: 90000 });
+        if (active) setDepartments(list);
       } catch (error) {
-        console.error("Departments could not be loaded:", error);
-        setDepartments([]);
-        toast.error("Could not retrieve department list.");
+        if (active && !controller.signal.aborted) {
+          setDepartments([]);
+          setDepartmentsError(errorDetail(error, 'Could not load departments. Check your connection and try again.'));
+        }
+      } finally {
+        window.clearTimeout(slowTimer);
+        if (active) setDepartmentsLoading(false);
       }
     };
     fetchDepartments();
-  }, []);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(slowTimer);
+    };
+  }, [departmentAttempt]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.id]: e.target.value });
@@ -83,7 +101,6 @@ export default function Register() {
 
       setTimeout(() => navigate("/login"), 1500);
     } catch (error: unknown) {
-      console.error("Registration Error:", error);
       const errorMsg = errorDetail(error, "Registration failed.");
       toast.error("An Error Occurred", { description: errorMsg });
     } finally {
@@ -177,9 +194,15 @@ export default function Register() {
                 id="department_id"
                 className="flex h-12 md:h-14 w-full appearance-none rounded-xl md:rounded-2xl border border-white/5 bg-black/30 pl-14 pr-10 text-xs md:text-sm focus:ring-purple-500/20 focus:border-purple-500/40 disabled:cursor-not-allowed text-white shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)] transition-all cursor-pointer font-bold"
                 onChange={handleChange}
+                value={formData.department_id}
+                disabled={departmentsLoading || !departments.length}
+                aria-busy={departmentsLoading}
+                aria-describedby="department-status"
                 required
               >
-                <option value="" className="bg-[#0f172a] text-slate-500">Select Department...</option>
+                <option value="" className="bg-[#0f172a] text-slate-500">
+                  {departmentsLoading ? 'Loading departments...' : departmentsError ? 'Departments unavailable' : !departments.length ? 'No departments available' : 'Select Department...'}
+                </option>
                 {departments.map((dep) => (
                   <option key={dep.department_id} value={dep.department_id} className="bg-[#0f172a] text-white">
                     {dep.name}
@@ -189,6 +212,22 @@ export default function Register() {
               <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-purple-400/60">
                 <ChevronDown className="w-4 h-4" />
               </div>
+            </div>
+            <div id="department-status" className="text-xs leading-relaxed">
+              {departmentsLoading && (
+                <p role="status" className="flex items-center gap-2 text-purple-200/80">
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                  {departmentsSlow ? 'Still loading departments. The server may take a minute to respond.' : 'Loading department list...'}
+                </p>
+              )}
+              {!departmentsLoading && (departmentsError || !departments.length) && (
+                <div>
+                  <p role="alert" className="text-rose-300">{departmentsError || 'No departments are available yet.'}</p>
+                  <button type="button" className="mt-2 text-purple-200 underline underline-offset-4" onClick={() => setDepartmentAttempt(attempt => attempt + 1)}>
+                    Retry loading departments
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -224,7 +263,7 @@ export default function Register() {
 
           <Button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || departmentsLoading || !departments.length || !!departmentsError}
             className="w-full h-14 md:h-16 bg-gradient-to-r from-purple-600 via-blue-600 to-purple-600 bg-[length:200%_auto] hover:bg-right transition-all duration-700 text-white font-black rounded-xl md:rounded-2xl shadow-[0_0_40px_rgba(168,85,247,0.3)] active:scale-95 group border border-purple-400/20 relative overflow-hidden mt-4"
           >
             {isLoading ? (

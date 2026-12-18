@@ -68,3 +68,7 @@ Render/Vercel artifacts
 server/.local/
 # Public CA bundle is downloaded and validated during the Render build.
 server/.certs/
+
+# Frontend application helpers are source files, not Python virtualenv libraries.
+!client/src/lib/
+!client/src/lib/*.ts
