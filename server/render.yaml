@@ -16,6 +16,8 @@ services:
         value: "False"
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_SCHEMA
+        value: researchos_recovery_v1
       - key: GEMINI_API_KEY
         sync: false
       - key: WEB_CONCURRENCY

@@ -30,7 +30,8 @@
 - [x] Kullanıcı mevcut araştırmacı hesaplarının tamamının kendisinin oluşturduğu dummy hesaplar olduğunu doğruladı.
 - [ ] Envanterden mevcut tam hedef ID kümesini alma (ağ erişimi bekliyor).
 - [ ] Üretim yedeği ve staging şema/migration yükseltme doğrulaması.
-- [ ] Canlı dummy temizliği/yeni hesap oluşturma ve canlı deployment.
+- [x] Yeni özel şemada canlı 4 demo hesap/1 proje/5 AI işi kuruldu; kullanıcı SQL Editor sonucuyla doğruladı.
+- [ ] Canlı backend/frontend deployment, yeni hesaplarla canlı giriş ve eski dummy temizliği.
 
 DATABASE_URL artık ortamda mevcut ve runtime binding ready. Host, kullanıcının verdiği `aws-1-ap-south-1.pooler.supabase.com:5432` ile eşleşti. Normal ve dış sandbox denemeleri DNS çözümlemesinde başarısız oldu. Doğrudan Google host DNS'i de çözümlenemiyor; HTTPS proxy üzerinden Gemini çalışıyor. VPN yok. Parolanın yanlış olduğunu varsayma ve yeni parola isteme; önce desteklenen PostgreSQL TCP/DNS yolunu sağla. **Canlı Supabase'e hiçbir yazma, migration veya silme yapılmadı.**
 
@@ -52,7 +53,7 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 2. Kullanıcının SQL Editor envanteri geldi; aynı ilk sorguyu veya parola teyidini yeniden isteme. `/workspace/.academy/live-inventory.json` ve `live-review-detailed.json` dosyalarını oku. Henüz doğrudan DB bağlantısı yok; aynı ağ koşullarında DNS denemelerini yineleme.
 3. Güncel strateji **adım 6**: Yeni uygulamayı `researchos_recovery_v1` adlı temiz özel şemada kur. Public şemadaki vector/composite PK/missing ID/zaman dilimi farkları nedeniyle eski tabloları mevcut ORM ile temizlemeye çalışma. Eski kayıtları fake etmeye veya değiştirmeye gerek yok.
 4. Kullanıcının tüm eski hesapların dummy olduğu onayı geçerli. Eski public verilerin temizliği, tam veritabanı yedeği ve yeni hesap/deployment doğrulamasından SONRA ayrıca planlanacak. `register_legacy_demo` eski uyumsuz public şema için kullanılmaz.
-5. SQL Editor'de uygulanabilir tam dosya hazır ve doğrulandı: `/workspace/.academy/recovery-install-final.sql`. **Adım 7'yi oku.** Kullanıcının bu dosyayı çalıştırıp postflight JSON'u getirmesi bekleniyor. Ayrı boş şema SQL'ini önce çalıştırma. Render erişimi bilinmiyor; Vercel/Supabase erişimi var. Backend deployment ayrı engeldir.
+5. SQL kurulumu canlıda kullanıcı tarafından tamamlandı ve beklenen JSON geldi; installer'ı tekrar çalıştırma. **Adım 8'i ve recovery/RENDER_CUTOVER.md'yi oku.** Kullanıcı Render panelinde servisin göründüğünü doğruladı. Sonraki işlem mevcut backend'i kurtarma dalı + DATABASE_SCHEMA ile dağıtmaktır.
 
 ## Kurtarma adımı 2 — son ekler
 - Canlı proxy durumundan kök neden doğrulandı: PostgreSQL TCP kapalı (`enabled=false`), provider ve domain grant yok. DNS denemelerini aynı şartlarla tekrarlamak çözüm değil.
@@ -119,3 +120,10 @@ Kullanıcının son cevabı: “gerçek hesap yok, hepsi dummy, ben oluşturdum.
 - Son kontrol: PG77/77, SQLite70+7skip, migration drift yok, build/start shell syntax ve diff check geçti. Frontend değişmedi. Kod/plan kurtarma dalına kaydedilecek; main/live değiştirilmedi.
 - Detaylı plan `recovery/PRIVATE_SCHEMA_RECOVERY.md`. Kullanıcı Render'ı bilmiyor; kodun backend adresi Render'a ait, Vercel UI ve Supabase veri katmanı. SQL kurulumu Render erişimi gerektirmiyor. Canlı backend dağıtım erişimi henüz bulunmadı; kullanıcıyı çoklu panel işiyle bölmeden önce SQL sonucunu al.
 - Beklenen postflight: recovery_installed=true, schema=researchos_recovery_v1, users=4, staff=1, researchers=4, projects=1, completed_ai_jobs=5. Kullanıcı bunu getirince yeni DB kurulumu doğrulanır; sonra backend deployment ve **tam yedekten sonra** eski public dummy temizliği sürer. Eski dummy veriler silindi diye raporlama.
+
+## Kurtarma adımı 8 — canlı veri kuruldu, Render erişimi bulundu
+- Kullanıcı tam beklenen `recovery_install_result` JSON'unu getirdi: researchos_recovery_v1, 4 user/4 researcher/1 staff/1 project/5 completed AI job, installed=true, public_data_changed=false. Makbuz `.academy/live-install-receipt.json` (600). Bu kullanıcı SQL Editor doğrulamasıdır; agent TCP bağlantısı hâlâ yok. **Canlıda yeni şema/veri artık mevcut; önceki “canlı yazma yok” notları tarihidir. Eski public veriler silinmedi.**
+- Kullanıcı https://dashboard.render.com panelinde ilgili servisin göründüğünü doğruladı. Artık “Render erişimin var mı?” diye yeniden sorma. Agent browser oturumu yoklanmadı; kullanıcı kendi panelini kullanıyor.
+- `server/render.yaml` DATABASE_SCHEMA=researchos_recovery_v1 içeriyor. Mevcut Git servisinde bunu Environment'a ayrıca eklemek gerekir. Somut ayar listesi `recovery/RENDER_CUTOVER.md`.
+- Backend branch recovery/secure-academic-workflows; Root Directory server; build bash build.sh; start bash start.sh; health /health/; PYTHON_VERSION 3.12.14. Mevcut DATABASE_URL/SECRET_KEY korunur; GEMINI_API_KEY Render'da da olmalı. Anahtar/parolayı sohbete isteme. Build/start'a migration/reset eklenmez.
+- Sıradaki kullanıcı adımı bu ayarları mevcut servise kaydedip Manual Deploy > Deploy latest commit yapmak ve Live/failed sonucunu getirmek. Hatalarda hassas değerler dışındaki ilk traceback gerekir. Sonra backend sağlık/login ve Vercel istemci dağıtımı; eski veriler ancak tam yedek ve yeni sürüm kontrolü sonrası temizlenir. Main değiştirilmedi.
