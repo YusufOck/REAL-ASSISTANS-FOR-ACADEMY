@@ -10,5 +10,12 @@ def health(request):
             cursor.execute('SELECT 1')
             cursor.fetchone()
     except DatabaseError:
-        return JsonResponse({'status': 'unavailable'}, status=503)
-    return JsonResponse({'status': 'ok'})
+        response = JsonResponse({'status': 'unavailable'}, status=503)
+    else:
+        response = JsonResponse({'status': 'ok'})
+    revision = os.getenv('RENDER_GIT_COMMIT', '')
+    if re.fullmatch(r'[0-9a-f]{40}', revision):
+        response['X-ResearchOS-Revision'] = revision
+    return response
+import os
+import re

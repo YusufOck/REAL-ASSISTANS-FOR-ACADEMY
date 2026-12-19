@@ -9,6 +9,20 @@ from core.models import CollaborationRequest, Notification, Project, ProjectRese
 from core.serializers import ResearcherMeSerializer
 
 
+class ReleaseHealthTests(TestCase):
+    def test_health_reports_the_deployed_public_commit(self):
+        with patch.dict('os.environ', {'RENDER_GIT_COMMIT': 'a' * 40}):
+            response = self.client.get('/health/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'status': 'ok'})
+        self.assertEqual(response['X-ResearchOS-Revision'], 'a' * 40)
+
+    def test_health_omits_non_commit_configuration_values(self):
+        with patch.dict('os.environ', {'RENDER_GIT_COMMIT': 'invalid revision'}):
+            response = self.client.get('/health/')
+        self.assertNotIn('X-ResearchOS-Revision', response)
+
+
 class ParticipantWorkflowTests(TestCase):
     def setUp(self):
         self.people = [Researcher.objects.create(user=User.objects.create_user(username=f'flow{i}'), full_name=f'Flow {i}', email=f'flow{i}@example.invalid') for i in range(3)]

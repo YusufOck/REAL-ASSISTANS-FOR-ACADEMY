@@ -36,6 +36,8 @@ try{
  const lead=await actor(leadAccount);const member=await actor(memberAccount,{width:412,height:824});
  const me=(await call(lead,'GET','/researchers/me/')).data;const other=(await call(member,'GET','/researchers/me/')).data;
  pass('Two independent accounts sign in through UI and render dashboards');
+ const refreshed=lead.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/token/refresh/')&&r.request().method()==='POST');
+ await lead.page.evaluate(()=>localStorage.setItem('accessToken','invalid-functional-test-token'));await lead.page.reload();assert.equal((await refreshed).status(),200);await lead.page.getByText('Expertise Radar',{exact:true}).waitFor();pass('Invalid access token refreshes without losing the session');
  await lead.page.goto(ui+'/users');await lead.page.getByPlaceholder('Filter by name...').fill(other.full_name);await lead.page.getByText(other.full_name,{exact:true}).first().waitFor();pass('Directory search lists another user');
  await lead.page.goto(ui+'/projects');await lead.page.getByRole('button',{name:/START NEW PROJECT/}).click();
  const startButton=lead.page.getByRole('button',{name:/START OPERATION/});assert.equal(await startButton.isDisabled(),true);
@@ -74,6 +76,11 @@ try{
  const remove=lead.page.getByRole('button',{name:'Remove '+other.full_name,exact:true});await remove.waitFor();const removed=lead.page.waitForResponse(r=>r.request().method()==='DELETE'&&new URL(r.url()).pathname.endsWith('/researchers/'));await remove.click();assert.equal((await removed).status(),204);await remove.waitFor({state:'detached'});pass('Lead removes accepted participant through project UI');
  assert.equal((await call(member,'GET',`/projects/${projectId}/`)).status,404);pass('Removed participant loses private project access');
  await lead.page.screenshot({path:path.join(output,'project-after-removal.png'),fullPage:true});
+ await lead.page.goto(ui+'/researcher/'+other.researcher_id);await lead.page.getByRole('button',{name:'Invite Peer',exact:true}).click();await lead.page.getByText(title,{exact:true}).click();await lead.page.getByPlaceholder('Write a message to synchronize research objectives...').fill(marker+' second invitation');
+ const reinvited=lead.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/send-request/'));await lead.page.getByRole('button',{name:/Launch Operation/i}).click();assert.equal((await reinvited).status(),201);
+ await member.page.goto(ui+'/dashboard');await member.page.getByRole('button',{name:'View notifications'}).click();await member.page.getByText(title,{exact:false}).last().click();await member.page.getByRole('heading',{name:'Researcher Review',exact:true}).waitFor();const refusal=marker+' rejection reason';await member.page.getByPlaceholder('Message to the researcher...').fill(refusal);
+ const rejected=member.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/respond-request/'));await member.page.getByRole('button',{name:'REJECT',exact:true}).click();assert.equal((await rejected).status(),200);assert.equal((await call(member,'GET',`/projects/${projectId}/`)).status,404);pass('Recipient rejects a repeat invitation without gaining membership');
+ await lead.page.goto(ui+'/dashboard');await lead.page.getByRole('button',{name:'View notifications'}).click();await lead.page.getByText(title,{exact:false}).last().click();await lead.page.getByText('Rejection Reason',{exact:false}).waitFor();await lead.page.getByText(refusal,{exact:false}).waitFor();pass('Sender sees rejection status and the typed reason');
  await member.page.goto(ui+'/register');await member.page.locator('#department_id option').nth(1).waitFor({state:'attached'});
  assert.equal(await member.page.locator('#department_id').isEnabled(),true);
  const overflow=await member.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);assert.equal(overflow,false);pass('Mobile registration loads departments without horizontal overflow');
