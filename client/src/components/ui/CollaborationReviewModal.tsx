@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Loader2, User, X, Check, XCircle, MessageSquare, Info, ShieldCheck, AlertCircle } from "lucide-react"
 import { Button } from "./button"
 
-export default function CollaborationReviewModal({ request, onClose, onRespond }: { request: Notice; onClose: () => void; onRespond: (id: number, status: string, message: string) => Promise<void> }) {
+export default function CollaborationReviewModal({ request, onClose, onRespond }: { request: Notice; onClose: () => void; onRespond: (id: number, status: string, message: string) => Promise<boolean> }) {
   const [responseMsg, setResponseMsg] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
@@ -13,9 +13,9 @@ export default function CollaborationReviewModal({ request, onClose, onRespond }
 
   const handleAction = async (status: 'accepted' | 'rejected') => {
     setSubmitting(true)
-    await onRespond(request.request_id, status, responseMsg)
-    setSubmitting(false)
-    onClose()
+    try {
+      if (await onRespond(request.request_id, status, responseMsg)) onClose()
+    } finally { setSubmitting(false) }
   }
 
   return (
@@ -38,7 +38,7 @@ export default function CollaborationReviewModal({ request, onClose, onRespond }
             </h3>
           </div>
           {/* ÇÖZÜM: X ikonundaki md:size hatası giderildi */}
-          <button onClick={onClose} className="text-slate-500 hover:text-white transition-all active:scale-90">
+          <button aria-label="Close request review" onClick={onClose} className="text-slate-500 hover:text-white transition-all active:scale-90">
             <X className="w-5 h-5 md:w-6 md:h-6" />
           </button>
         </div>
@@ -117,12 +117,12 @@ export default function CollaborationReviewModal({ request, onClose, onRespond }
                   <p className="text-xs text-slate-300 italic">"{request.request_message || "No cover message."}"</p>
                 </div>
 
-                {request.rejection_note && (
+                {(request.response_message || request.rejection_note) && (
                   <div className="p-3 bg-red-500/5 border border-red-500/10 rounded-xl space-y-1">
                     <p className="text-[8px] font-black text-red-400 uppercase tracking-widest flex items-center gap-2">
-                      <AlertCircle className="w-3 h-3 text-red-400" /> Rejection Reason
+                      <AlertCircle className="w-3 h-3 text-red-400" /> {request.status === 'rejected' ? 'Rejection Reason' : 'Response Message'}
                     </p>
-                    <p className="text-[11px] text-slate-200 font-semibold">{request.rejection_note}</p>
+                    <p className="text-[11px] text-slate-200 font-semibold">{request.response_message || request.rejection_note}</p>
                   </div>
                 )}
 

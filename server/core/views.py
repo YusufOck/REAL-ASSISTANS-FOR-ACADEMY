@@ -2,7 +2,7 @@
 from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
-from django.db.models import Count, Q, F
+from django.db.models import Count, Q, F, Prefetch
 from django.contrib.auth.models import User
 import itertools # For network relationships
 from django.db.models import F
@@ -56,7 +56,7 @@ class StandardResultsSetPagination(PageNumberPagination):
 
 
 class DepartmentViewSet(viewsets.ModelViewSet):
-    queryset = Department.objects.all()
+    queryset = Department.objects.order_by('department_id')
     serializer_class = DepartmentSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -472,14 +472,18 @@ class ProjectViewSet(viewsets.ModelViewSet):
         """
         🛡️ SECURITY LOCK: Only projects the user is involved in or leads.
         """
+        queryset = Project.objects.select_related('pi', 'department').prefetch_related(
+            'memberships__researcher', 'funding_grants__funding_agency',
+            Prefetch('analysisjob_set', queryset=AnalysisJob.objects.order_by('-pk')[:1], to_attr='latest_analysis_jobs'),
+        )
         if self.request.user.is_staff:
-            return Project.objects.all().order_by('-created_at')
+            return queryset.order_by('-created_at')
         try:
             # 1. Fetch the currently logged-in researcher
             researcher = Researcher.objects.get(user=self.request.user)
             # 🚀 CRITICAL FIX: There is no 'researcher_skills' field in the Project model.
             # Based on the clue in the logs, we filter through 'memberships'.
-            return Project.objects.filter(
+            return queryset.filter(
                 Q(pi=researcher) | Q(memberships__researcher=researcher)
             ).distinct().order_by('-created_at')
 
@@ -549,25 +553,34 @@ class ProjectViewSet(viewsets.ModelViewSet):
     # server/core/views.py -> inside ProjectViewSet
 
     @researchers.mapping.post
+    @transaction.atomic
     def add_researcher(self, request, pk=None):
-        """🛡️ AUTHORIZATION SEAL: Only the project manager can add a member."""
+        """The object permission allows only the project lead or staff to edit crew."""
         project = self.get_object()
-        current_researcher = Researcher.objects.get(user=request.user)
-
-        # 🚫 Security Check
-        if project.pi != current_researcher:
-            return Response(
-                {"detail": "You are not authorized for this action. Only the project lead can add members."},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        d = request.data
-        ProjectResearcher.objects.get_or_create(
-            project_id=pk,
-            researcher_id=d['researcher_id'],
-            defaults={'role': d.get('role', 'Researcher'), 'joined_at': timezone.now()}
+        project = Project.objects.select_for_update().get(pk=project.pk)
+        serializer = ProjectParticipantSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        person = serializer.validated_data['researcher']
+        if person.pk == project.pi_id:
+            raise ValidationError({'researcher_id': 'The project lead is already assigned as PI.'})
+        _, created = ProjectResearcher.objects.get_or_create(
+            project=project, researcher=person,
+            defaults={'role': serializer.validated_data['role'], 'joined_at': timezone.now().date()}
         )
-        return Response({"detail": "Crew member added"}, status=201)
+        return Response({"detail": "Crew member added"}, status=201 if created else 200)
+
+    @researchers.mapping.delete
+    @transaction.atomic
+    def remove_researcher(self, request, pk=None):
+        project = self.get_object()
+        project = Project.objects.select_for_update().get(pk=project.pk)
+        serializer = ProjectParticipantSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        person = serializer.validated_data['researcher']
+        if person.pk == project.pi_id:
+            raise ValidationError({'researcher_id': 'The project lead cannot be removed.'})
+        ProjectResearcher.objects.filter(project=project, researcher=person).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=['get'])
     def funding(self, request, pk=None):

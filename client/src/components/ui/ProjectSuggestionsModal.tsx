@@ -40,7 +40,7 @@ export default function ProjectSuggestionsModal({ project, onClose }: { project:
             <BrainCircuit className="w-4 h-4 md:w-5 md:h-5 text-indigo-400" />
             <h4 className="text-[9px] md:text-[10px] font-black text-white uppercase tracking-[0.2em]">Project AI Matching</h4>
           </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-white transition-all active:scale-90">
+          <button aria-label="Close project recommendations" onClick={onClose} className="text-slate-500 hover:text-white transition-all active:scale-90">
             <X className="w-5 h-5 md:w-6 md:h-6" />
           </button>
         </div>

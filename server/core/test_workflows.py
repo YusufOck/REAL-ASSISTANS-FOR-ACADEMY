@@ -1,0 +1,91 @@
+from django.contrib.auth.models import User
+from django.db import connection
+from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from rest_framework.test import APIClient
+
+from core.models import CollaborationRequest, Notification, Project, ProjectResearcher, Researcher
+from core.serializers import ResearcherMeSerializer
+
+
+class ParticipantWorkflowTests(TestCase):
+    def setUp(self):
+        self.people = [Researcher.objects.create(user=User.objects.create_user(username=f'flow{i}'), full_name=f'Flow {i}', email=f'flow{i}@example.invalid') for i in range(3)]
+        self.lead, self.member, self.other = self.people
+        self.project = Project.objects.create(title='Workflow test', pi=self.lead)
+        self.path = f'/api/projects/{self.project.pk}/researchers/'
+        self.client = APIClient()
+        self.client.force_authenticate(self.lead.user)
+
+    def test_bad_member_ids_are_validation_errors_not_server_errors(self):
+        for data in ({}, {'researcher_id': 'invalid'}, {'researcher_id': -1}, {'researcher_id': 2147483647}):
+            with self.subTest(data=data):
+                self.assertEqual(self.client.post(self.path, data, format='json').status_code, 400)
+        self.assertFalse(ProjectResearcher.objects.exists())
+
+    def test_add_and_remove_are_idempotent_and_do_not_delete_the_account(self):
+        for _ in range(2):
+            self.assertIn(self.client.post(self.path, {'researcher_id': self.member.pk}, format='json').status_code, (200, 201))
+        self.assertEqual(ProjectResearcher.objects.count(), 1)
+        for _ in range(2):
+            self.assertEqual(self.client.delete(self.path, {'researcher_id': self.member.pk}, format='json').status_code, 204)
+        self.assertTrue(User.objects.filter(pk=self.member.user_id).exists())
+        self.assertTrue(Researcher.objects.filter(pk=self.member.pk).exists())
+        self.assertFalse(ProjectResearcher.objects.exists())
+
+    def test_members_cannot_remove_other_members_or_the_lead(self):
+        ProjectResearcher.objects.create(project=self.project, researcher=self.member)
+        self.client.force_authenticate(self.member.user)
+        response = self.client.delete(self.path, {'researcher_id': self.lead.pk}, format='json')
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(ProjectResearcher.objects.count(), 1)
+
+    def test_project_lead_cannot_be_removed_or_added_as_duplicate_member(self):
+        self.assertEqual(self.client.delete(self.path, {'researcher_id': self.lead.pk}, format='json').status_code, 400)
+        self.assertEqual(self.client.post(self.path, {'researcher_id': self.lead.pk}, format='json').status_code, 400)
+
+    def test_removed_user_loses_private_project_access(self):
+        ProjectResearcher.objects.create(project=self.project, researcher=self.member)
+        self.assertEqual(self.client.delete(self.path, {'researcher_id': self.member.pk}, format='json').status_code, 204)
+        self.client.force_authenticate(self.member.user)
+        for suffix in ('', 'researchers/', 'suggestions/', 'funding/'):
+            self.assertEqual(self.client.get(f'/api/projects/{self.project.pk}/' + suffix).status_code, 404)
+
+    def test_project_list_query_count_does_not_grow_per_project(self):
+        with CaptureQueriesContext(connection) as first:
+            self.assertEqual(self.client.get('/api/projects/').status_code, 200)
+        for index in range(8):
+            project = Project.objects.create(pi=self.lead, title=f'Batch project {index}')
+            ProjectResearcher.objects.create(project=project, researcher=self.member)
+        with CaptureQueriesContext(connection) as multiple:
+            response = self.client.get('/api/projects/')
+            self.assertEqual(len(response.data['results']), 9)
+        self.assertLessEqual(len(multiple), len(first) + 3)
+
+
+class NotificationWorkflowTests(TestCase):
+    def setUp(self):
+        self.sender = Researcher.objects.create(full_name='Sender', email='sender@example.invalid', bio='Sender biography')
+        self.receiver = Researcher.objects.create(full_name='Responding researcher', email='receiver@example.invalid', bio='Responder biography')
+
+    def test_response_notification_displays_the_responder_and_preserves_both_messages(self):
+        project = Project.objects.create(pi=self.sender, title='Messages')
+        request = CollaborationRequest.objects.create(sender=self.sender, receiver=self.receiver, project=project, request_type='invite', status='accepted', message='Original cover note', response_message='Acceptance note')
+        Notification.objects.create(recipient=self.sender, request_id=request.pk, event_kind='response', title='Answered', message='Accepted')
+        note = ResearcherMeSerializer().get_notifications(self.sender)[0]
+        self.assertEqual(note['sender_name'], self.receiver.full_name)
+        self.assertEqual(note['sender_bio'], self.receiver.bio)
+        self.assertEqual(note['request_message'], 'Original cover note')
+        self.assertEqual(note['response_message'], 'Acceptance note')
+        self.assertFalse(note['can_respond'])
+
+    def test_notification_queries_stay_constant_as_the_inbox_grows(self):
+        for index in range(12):
+            project = Project.objects.create(pi=self.sender, title=f'Inbox {index}')
+            request = CollaborationRequest.objects.create(sender=self.sender, receiver=self.receiver, project=project, request_type='invite')
+            Notification.objects.create(recipient=self.receiver, request_id=request.pk, event_kind='pending', title='Review', message='Invitation')
+        with CaptureQueriesContext(connection) as queries:
+            notes = ResearcherMeSerializer().get_notifications(self.receiver)
+        self.assertEqual(len(notes), 12)
+        self.assertTrue(all(n['can_respond'] for n in notes))
+        self.assertLessEqual(len(queries), 2)

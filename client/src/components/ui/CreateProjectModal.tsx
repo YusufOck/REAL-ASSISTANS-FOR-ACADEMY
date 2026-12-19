@@ -6,17 +6,19 @@ import { Button } from "./button"
 
 export default function CreateProjectModal({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [form, setForm] = useState({ title: "", summary: "", requirements: "", estimated_budget: "" })
 
   // 🛡️ MANTIK KORUNDU: handleCreate fonksiyonu
   const handleCreate = async () => {
-    if(!form.title) return;
+    if(!form.title.trim()) return;
     setLoading(true);
+    setError('');
     try {
-      await api.post("/projects/", form);
+      await api.post("/projects/", { ...form, title: form.title.trim(), estimated_budget: form.estimated_budget === '' ? null : form.estimated_budget });
       onClose();
     } catch (err: unknown) {
-      console.error("Backend Error:", errorDetail(err, "Project creation failed"));
+      setError(errorDetail(err, "Project creation failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -70,9 +72,10 @@ export default function CreateProjectModal({ onClose }: { onClose: () => void })
             </div>
           </div>
 
+          {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
           <Button
             onClick={handleCreate}
-            disabled={loading}
+            disabled={loading || !form.title.trim()}
             className="w-full h-14 md:h-16 rounded-xl md:rounded-[1.5rem] bg-indigo-500 hover:bg-indigo-600 text-white font-black tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-500/20 uppercase text-xs md:text-sm border-b-4 border-indigo-700"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Zap className="w-4 h-4 md:w-5 md:h-5" /> START OPERATION</>}

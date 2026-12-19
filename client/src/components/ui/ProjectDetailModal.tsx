@@ -12,6 +12,8 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
 
   const [myId, setMyId] = useState<number | null>(null)
   const [checkingAuth, setCheckingAuth] = useState(true)
+  const [removingMember, setRemovingMember] = useState<number | null>(null)
+  const [memberError, setMemberError] = useState('')
 
   const members = project.members || []
   const fundingList = project.funding || []
@@ -31,6 +33,17 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
   }, []);
 
   const isPI = myId === project.pi;
+
+  const removeMember = async (researcherId: number) => {
+    setRemovingMember(researcherId);
+    setMemberError('');
+    try {
+      await api.delete(`/projects/${project.project_id}/researchers/`, { data: { researcher_id: researcherId } });
+      onUpdate();
+    } catch (error: unknown) {
+      setMemberError(errorDetail(error, 'Participant could not be removed. Please try again.'));
+    } finally { setRemovingMember(null); }
+  };
 
   const updatePhase = async (newPhase: string) => {
     if (!isPI) return;
@@ -62,7 +75,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
              )}
           </div>
           {/* ÇÖZÜM: X ikonundaki boyut hatası giderildi */}
-          <button onClick={onClose} className="text-slate-500 hover:text-white transition-all ml-4 active:scale-90">
+          <button aria-label="Close project details" onClick={onClose} className="text-slate-500 hover:text-white transition-all ml-4 active:scale-90">
             <X className="w-5 h-5 md:w-6 md:h-6" />
           </button>
         </div>
@@ -85,7 +98,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
             <div className="p-4 md:p-5 bg-white/5 rounded-[1.5rem] md:rounded-[2rem] space-y-1 border border-white/5">
               <p className="text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest">Start Date</p>
               <div className="flex items-center gap-2 text-white font-bold text-xs md:text-sm">
-                <Calendar className="w-3.5 h-3.5 text-indigo-400" /> {project.created_at ? new Date(project.created_at).toLocaleDateString() : "27.12.2025"}
+                <Calendar className="w-3.5 h-3.5 text-indigo-400" /> {project.start_date || (project.created_at ? new Date(project.created_at).toLocaleDateString() : 'Not set')}
               </div>
             </div>
             <div className="p-4 md:p-5 bg-white/5 rounded-[1.5rem] md:rounded-[2rem] space-y-1 border border-emerald-500/10">
@@ -139,6 +152,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
           {/* Project Crew Section */}
           <div className="space-y-4">
             <p className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Project Crew</p>
+            {memberError && <p role="alert" className="text-sm text-rose-300">{memberError}</p>}
             <div className="space-y-2">
               {members.length > 0 ? members.map((m, idx: number) => (
                 <div key={idx} className="flex justify-between items-center p-3 md:p-4 bg-white/[0.02] border border-white/5 rounded-xl md:rounded-2xl group transition-all">
@@ -148,8 +162,14 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
                       </div>
                       <span className="text-xs md:text-sm font-bold text-white group-hover:text-indigo-300 transition-colors truncate">{m.full_name}</span>
                    </div>
-                   <div className={`px-2 md:px-3 py-1 rounded-lg text-[8px] md:text-[9px] font-black uppercase tracking-widest shrink-0 ${m.role?.includes('Investigator') ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-500/10 text-slate-500'}`}>
-                      {m.role?.includes('Investigator') ? 'PI' : 'MEMBER'}
+                   <div className="flex items-center gap-2">
+                     <span className="text-[9px] text-slate-400">{m.researcher_id === project.pi ? 'PI' : 'MEMBER'}</span>
+                     {isPI && m.researcher_id !== project.pi && <button
+                       type="button" aria-label={`Remove ${m.full_name}`}
+                       disabled={removingMember !== null}
+                       onClick={() => removeMember(m.researcher_id)}
+                       className="rounded-lg p-2 text-rose-300 hover:bg-rose-500/10 disabled:opacity-40"
+                     >{removingMember === m.researcher_id ? 'Removing…' : 'Remove'}</button>}
                    </div>
                 </div>
               )) : (

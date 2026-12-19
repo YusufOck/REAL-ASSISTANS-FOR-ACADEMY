@@ -34,7 +34,7 @@ export interface Notice {
   notification_id: number; id?: number; request_id: number; title: string; message: string;
   sender_name: string; sender_title?: string; sender_bio?: string;
   project_name: string; project_id?: number; status: string;
-  request_message?: string; rejection_note?: string; created_at?: string;
+  request_message?: string; rejection_note?: string; response_message?: string; created_at?: string;
   is_read?: boolean; is_actionable?: boolean; can_respond?: boolean;
 }
 export interface MemberRecord { researcher_id: number; full_name: string; role?: string }

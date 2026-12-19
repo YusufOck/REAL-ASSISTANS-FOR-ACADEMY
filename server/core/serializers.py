@@ -83,12 +83,22 @@ class ResearcherMeSerializer(serializers.ModelSerializer):
         return get_collaboration_suggestions(obj.pk)
 
     def get_analysis_status(self, obj):
-        job = obj.analysisjob_set.order_by('-pk').first()
+        job = self._analysis_job(obj)
         return job.status if job else 'not_started'
 
     def get_analysis_error(self, obj):
-        job = obj.analysisjob_set.order_by('-pk').first()
+        job = self._analysis_job(obj)
         return job.error if job and job.status == 'failed' else ''
+
+    def _analysis_job(self, obj):
+        if hasattr(obj, 'latest_analysis_jobs'):
+            return next(iter(obj.latest_analysis_jobs), None)
+        if not hasattr(self, '_analysis_jobs'):
+            self._analysis_jobs = {}
+        key = (obj._meta.label, obj.pk)
+        if key not in self._analysis_jobs:
+            self._analysis_jobs[key] = obj.analysisjob_set.order_by('-pk').first()
+        return self._analysis_jobs[key]
 
     class Meta:
         model = Researcher
@@ -103,11 +113,16 @@ class ResearcherMeSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.ListField(child=serializers.DictField()))
     def get_notifications(self, obj):
         """Dashboard bildirim kutusu ve Review Modal içeriği."""
-        notes = obj.notifications.all().order_by('-created_at')[:15]
+        notes = list(obj.notifications.all().order_by('-created_at')[:15])
+        requests_by_id = {
+            item.request_id: item for item in CollaborationRequest.objects.filter(
+                request_id__in={note.request_id for note in notes if note.request_id}
+            ).select_related('sender', 'receiver', 'project')
+        }
         result = []
         for n in notes:
-            # 🛡️ KRİTİK: select_related ile hızı koruyarak bio verisini çekiyoruz
-            req = CollaborationRequest.objects.filter(request_id=n.request_id).select_related('sender', 'project').first() if n.request_id else None
+            req = requests_by_id.get(n.request_id)
+            person = (req.sender if req.receiver_id == obj.pk else req.receiver) if req else None
 
             result.append({
                 'notification_id': n.notification_id,
@@ -115,16 +130,19 @@ class ResearcherMeSerializer(serializers.ModelSerializer):
                 'title': n.title,
                 'message': n.message,
                 'request_id': n.request_id,
+                'is_read': n.is_read,
                 'is_actionable': bool(req),
                 'can_respond': bool(req and req.receiver_id == obj.pk and req.status == 'pending'),
                 'project_id': req.project_id if req else None,
                 'rejection_note': req.response_message if req else '',
+                'response_message': req.response_message if req else '',
                 'created_at': n.created_at.isoformat(),
-                'sender_name': req.sender.full_name if req else "Sistem",
+                'sender_name': person.full_name if person else "Sistem",
+                'sender_title': person.title if person else '',
                 'project_name': req.project.title if req else "Genel",
                 'status': req.status if req else 'completed',
                 # 🚀 MÜHÜR: Bionun modalda görünmesi için buraya ekledik
-                'sender_bio': req.sender.bio if req and req.sender.bio else "Biography not provided.",
+                'sender_bio': person.bio if person and person.bio else "Biography not provided.",
                 'request_message': req.message if req else ""
             })
         return result
@@ -142,6 +160,14 @@ class ResearcherSerializer(serializers.ModelSerializer):
         model = Researcher
         fields = '__all__'
         read_only_fields = ['user', 'embedding', 'embedding_model', 'suggestions_json', 'is_analyzing', 'created_at']
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        if isinstance(self.instance, Researcher) and (not request or (self.instance.user_id != request.user.pk and not request.user.is_staff)):
+            for name in ('notifications', 'received_requests', 'suggestions', 'suggestions_json', 'embedding', 'embedding_model', 'user'):
+                fields.pop(name, None)
+        return fields
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -189,11 +215,11 @@ class ResearcherSerializer(serializers.ModelSerializer):
             'project_id': p.project_id,
             'title': p.title,
             'status': p.phase,
-            'my_role': 'PI' if p.pi == obj else 'Member'
+            'my_role': 'PI' if p.pi_id == obj.pk else 'Member'
         } for p in projs]
 
     def get_received_requests(self, obj):
-        requests = CollaborationRequest.objects.filter(receiver=obj, status='pending')
+        requests = CollaborationRequest.objects.filter(receiver=obj, status='pending').select_related('sender', 'project')
         return [{
             'request_id': r.request_id,
             'sender_name': r.sender.full_name,
@@ -288,6 +314,11 @@ class ProjectMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProjectResearcher
         fields = ['researcher_id', 'full_name', 'role']
+
+
+class ProjectParticipantSerializer(serializers.Serializer):
+    researcher_id = serializers.PrimaryKeyRelatedField(source='researcher', queryset=Researcher.objects.all())
+    role = serializers.CharField(max_length=100, required=False, default='Researcher')
 
 class ProjectSerializer(serializers.ModelSerializer):
     # 🛰️ MÜHÜR: Proje yöneticisinin ismini doğrudan pakete ekliyoruz

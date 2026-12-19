@@ -118,8 +118,10 @@ export default function Dashboard() {
       toast.success(status === "accepted" ? "Approved!" : "Rejected.")
       fetchProfile()
       setSelectedRequest(null)
+      return true
     } catch (error: unknown) {
       toast.error("Operation failed: " + errorDetail(error, "Server error"))
+      return false
     }
   }
 
@@ -180,6 +182,7 @@ export default function Dashboard() {
 
           <button
             ref={bellBtnRef}
+            aria-label="View notifications"
             onClick={() => setShowNotifications((v) => !v)}
             className="relative p-2.5 bg-white/5 rounded-xl border border-white/10 text-slate-300/70 hover:text-indigo-200 transition"
           >
@@ -302,7 +305,7 @@ export default function Dashboard() {
                     >
                       <div className="flex justify-between items-start gap-2 mb-1">
                         <p className="text-[10px] font-black text-indigo-400 uppercase leading-tight">{n.title}</p>
-                        <button onClick={(e) => handleDeleteNotification(e, n.notification_id)} className="text-slate-600 hover:text-red-400 shrink-0">
+                        <button aria-label={`Delete notification: ${n.title}`} onClick={(e) => handleDeleteNotification(e, n.notification_id)} className="text-slate-600 hover:text-red-400 shrink-0">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
