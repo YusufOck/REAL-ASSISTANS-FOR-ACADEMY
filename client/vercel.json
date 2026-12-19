@@ -1,4 +1,5 @@
 {
+  "buildCommand": "VITE_API_URL=https://real-assistans-for-academy.onrender.com npm run build",
   "rewrites": [
     {
       "source": "/(.*)",
