@@ -77,6 +77,16 @@ class ParticipantWorkflowTests(TestCase):
             self.assertEqual(len(response.data['results']), 9)
         self.assertLessEqual(len(multiple), len(first) + 3)
 
+    def test_researcher_pages_cover_every_record_once(self):
+        Researcher.objects.bulk_create([Researcher(full_name=f'Page {i}', email=f'page{i}@example.invalid') for i in range(9)])
+        first = self.client.get('/api/researchers/').data
+        second = self.client.get('/api/researchers/?page=2').data
+        self.assertEqual(first['count'], 12)
+        self.assertTrue(first['next'])
+        ids = [row['researcher_id'] for row in first['results'] + second['results']]
+        self.assertEqual(len(ids), 12)
+        self.assertEqual(len(set(ids)), 12)
+
     def test_phase_update_preserves_analysis_finished_after_the_project_was_loaded(self):
         from core.analysis import enqueue, process_one
         from core.views import ProjectViewSet

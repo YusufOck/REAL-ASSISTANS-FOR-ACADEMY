@@ -22,3 +22,5 @@ services:
         sync: false
       - key: WEB_CONCURRENCY
         value: "2"
+      - key: WEB_THREADS
+        value: "4"

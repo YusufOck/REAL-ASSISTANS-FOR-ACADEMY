@@ -38,6 +38,7 @@ try{
  pass('Two independent accounts sign in through UI and render dashboards');
  const refreshed=lead.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/token/refresh/')&&r.request().method()==='POST');
  await lead.page.evaluate(()=>localStorage.setItem('accessToken','invalid-functional-test-token'));await lead.page.reload();assert.equal((await refreshed).status(),200);await lead.page.getByText('Expertise Radar',{exact:true}).waitFor();pass('Invalid access token refreshes without losing the session');
+ await lead.page.getByRole('textbox',{name:'Search researchers',exact:true}).fill(other.full_name);await lead.page.getByRole('textbox',{name:'Search researchers',exact:true}).press('Enter');await lead.page.waitForURL('**/users?search=*');await lead.page.getByText(other.full_name,{exact:true}).first().waitFor();pass('Dashboard search opens the matching researcher directory');
  await lead.page.goto(ui+'/users');await lead.page.getByPlaceholder('Filter by name...').fill(other.full_name);await lead.page.getByText(other.full_name,{exact:true}).first().waitFor();pass('Directory search lists another user');
  await lead.page.goto(ui+'/projects');await lead.page.getByRole('button',{name:/START NEW PROJECT/}).click();
  const startButton=lead.page.getByRole('button',{name:/START OPERATION/});assert.equal(await startButton.isDisabled(),true);
@@ -80,7 +81,7 @@ try{
  const reinvited=lead.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/send-request/'));await lead.page.getByRole('button',{name:/Launch Operation/i}).click();assert.equal((await reinvited).status(),201);
  await member.page.goto(ui+'/dashboard');await member.page.getByRole('button',{name:'View notifications'}).click();await member.page.getByText(title,{exact:false}).last().click();await member.page.getByRole('heading',{name:'Researcher Review',exact:true}).waitFor();const refusal=marker+' rejection reason';await member.page.getByPlaceholder('Message to the researcher...').fill(refusal);
  const rejected=member.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/respond-request/'));await member.page.getByRole('button',{name:'REJECT',exact:true}).click();assert.equal((await rejected).status(),200);assert.equal((await call(member,'GET',`/projects/${projectId}/`)).status,404);pass('Recipient rejects a repeat invitation without gaining membership');
- await lead.page.goto(ui+'/dashboard');await lead.page.getByRole('button',{name:'View notifications'}).click();await lead.page.getByText(title,{exact:false}).last().click();await lead.page.getByText('Rejection Reason',{exact:false}).waitFor();await lead.page.getByText(refusal,{exact:false}).waitFor();pass('Sender sees rejection status and the typed reason');
+ await lead.page.goto(ui+'/dashboard');await lead.page.getByRole('button',{name:'View notifications'}).click();await lead.page.getByText(title,{exact:false}).last().click();await lead.page.getByText('Rejection Reason',{exact:true}).waitFor();await lead.page.getByText(refusal,{exact:false}).waitFor();pass('Sender sees rejection status and the typed reason');
  await member.page.goto(ui+'/register');await member.page.locator('#department_id option').nth(1).waitFor({state:'attached'});
  assert.equal(await member.page.locator('#department_id').isEnabled(),true);
  const overflow=await member.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);assert.equal(overflow,false);pass('Mobile registration loads departments without horizontal overflow');
@@ -94,6 +95,8 @@ try{
 finally{
  if(projectId){for(const a of actors){try{const me=await call(a,'GET','/researchers/me/');for(const n of me.data?.notifications||[]){if(n.project_id===projectId)report.cleanup.push({kind:'notification',status:(await call(a,'DELETE',`/notifications/${n.notification_id}/`)).status});}}catch{}}
  try{report.cleanup.push({kind:'project',id:projectId,status:(await call(actors[0],'DELETE',`/projects/${projectId}/`)).status});}catch{report.cleanup.push({kind:'project',id:projectId,status:'failed'});}}
+ if(report.cleanup.some(item=>![204,404].includes(item.status))){report.success=false;report.failure='QA cleanup did not complete';}
+ if(report.success){try{await actors[0].page.goto(ui+'/dashboard');await actors[0].page.getByRole('button',{name:'Shut Down System',exact:true}).click();await actors[0].page.waitForURL('**/login');assert.equal(await actors[0].page.evaluate(()=>!localStorage.getItem('accessToken')&&!localStorage.getItem('refreshToken')),true);await actors[0].page.goto(ui+'/projects');await actors[0].page.waitForURL('**/login');pass('Logout clears the session and protects private routes');}catch(e){report.success=false;report.failure=e.message;}}
  save();for(const a of actors)await a.ctx.close();await browser.close();console.log(JSON.stringify({success:report.success,checks:report.checks.length,report:path.join(output,'browser-report.json')}));
 }
 if(!report.success)process.exitCode=1;

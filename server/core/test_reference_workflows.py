@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 from rest_framework.test import APIClient
-from core.models import Department, Project, Researcher
+from core.models import AuthorPublication, Department, Project, Researcher
 
 
 class ReferenceLifecycleTests(TestCase):
@@ -31,7 +31,9 @@ class ReferenceLifecycleTests(TestCase):
         projects = self.client.get(f'/api/funding-agencies/{agency}/projects/').data
         self.assertEqual(projects[0]['project_id'],self.project.pk)
         publication = create('publications', {'title':'QA Publication','year':2026,'project':self.project.pk}, 'publication_id')
-        self.assertEqual(self.client.get(f'/api/publications/{publication}/authors/').data, [])
+        AuthorPublication.objects.create(publication_id=publication, researcher=self.person, author_order=1)
+        authors = self.client.get(f'/api/publications/{publication}/authors/').data
+        self.assertEqual(authors, [{'researcher_id': self.person.pk, 'full_name': self.person.full_name, 'order': 1}])
         for route, item in reversed(created):
             self.assertEqual(self.client.delete(f'/api/{route}/{item}/').status_code,204)
         self.assertEqual(Department.objects.count(),0)

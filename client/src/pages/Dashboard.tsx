@@ -2,7 +2,7 @@ import type { ResearcherProfile, Notice } from "@/types"
 import { normalizeSkills } from "@/lib/skills"
 import { errorDetail } from "@/lib/api"
 import { useEffect, useMemo, useState, useRef, useCallback } from "react"
-import { Link, useOutletContext } from "react-router-dom" // 🚀 useOutletContext eklendi
+import { Link, useOutletContext, useNavigate } from "react-router-dom"
 import { createPortal } from "react-dom"
 
 import { authService } from "@/services/authService"
@@ -30,6 +30,7 @@ import SkillUpdateForm from "@/components/ui/SkillUpdateForm"
 import CollaborationReviewModal from "@/components/ui/CollaborationReviewModal"
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   // 🚀 MÜHÜR: Layout'tan gelen menü kontrolünü yakala
   const { setIsMobileMenuOpen } = useOutletContext<{ setIsMobileMenuOpen: (v: boolean) => void }>();
 
@@ -169,14 +170,20 @@ export default function Dashboard() {
           <Menu className="w-6 h-6" />
         </button>
 
-        <div className="relative w-full max-w-[440px] hidden lg:block mx-4">
+        <form className="relative w-full max-w-[440px] hidden lg:block mx-4" onSubmit={event => {
+          event.preventDefault()
+          const value = new FormData(event.currentTarget).get('researcher_search')
+          if (typeof value === 'string' && value.trim()) navigate(`/users?search=${encodeURIComponent(value.trim())}`)
+        }}>
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300/60 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search the system..."
+            name="researcher_search"
+            aria-label="Search researchers"
+            placeholder="Search researchers..."
             className="w-full bg-white/[0.05] border border-white/10 rounded-2xl py-3 pl-11 text-sm outline-none placeholder:text-slate-500 focus:ring-2 ring-indigo-500/20 transition-all"
           />
-        </div>
+        </form>
 
         <div className="flex items-center gap-3 md:gap-6 ml-auto">
           <Button
