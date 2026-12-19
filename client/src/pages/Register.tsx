@@ -3,7 +3,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { authService } from "@/services/authService";
-import { getAll } from "@/lib/api";
+import { loadRegistrationDepartments } from "@/lib/departments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,8 +48,15 @@ export default function Register() {
       setDepartmentsSlow(false);
       setDepartmentsError('');
       try {
-        const list = await getAll<{ department_id: number; name: string }>("/departments/", { signal: controller.signal, timeout: 90000 });
-        if (active) setDepartments(list);
+        await loadRegistrationDepartments(list => {
+          if (!active) return;
+          setDepartments(list);
+          setDepartmentsLoading(false);
+          setDepartmentsSlow(false);
+          window.clearTimeout(slowTimer);
+          setFormData(current => current.department_id && !list.some(row => String(row.department_id) === current.department_id)
+            ? { ...current, department_id: '' } : current);
+        }, { signal: controller.signal });
       } catch (error) {
         if (active && !controller.signal.aborted) {
           setDepartments([]);

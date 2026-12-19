@@ -1,5 +1,11 @@
 {
-  "buildCommand": "VITE_API_URL=https://real-assistans-for-academy.onrender.com npm run build",
+  "buildCommand": "VITE_API_URL=https://real-assistans-for-academy.onrender.com npm run build:vercel",
+  "headers": [
+    {
+      "source": "/department-catalog.json",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
