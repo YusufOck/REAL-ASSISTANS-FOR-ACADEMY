@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User
+from unittest.mock import patch
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -61,6 +62,26 @@ class ParticipantWorkflowTests(TestCase):
             response = self.client.get('/api/projects/')
             self.assertEqual(len(response.data['results']), 9)
         self.assertLessEqual(len(multiple), len(first) + 3)
+
+    def test_phase_update_preserves_analysis_finished_after_the_project_was_loaded(self):
+        from core.analysis import enqueue, process_one
+        from core.views import ProjectViewSet
+        vector = [0.2] * 768
+        job = enqueue(self.project)
+
+        def loaded_before_worker_finished(*args, **kwargs):
+            instance = Project.objects.get(pk=self.project.pk)
+            with patch('core.services.generate_embedding', return_value=vector):
+                process_one()
+            return instance
+
+        with patch.object(ProjectViewSet, 'get_object', side_effect=loaded_before_worker_finished):
+            response = self.client.patch(f'/api/projects/{self.project.pk}/', {'phase': 'ACTIVE'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.project.refresh_from_db(); job.refresh_from_db()
+        self.assertEqual(job.status, 'completed')
+        self.assertEqual(self.project.embedding, vector)
+        self.assertEqual(self.project.embedding_model, 'gemini-embedding-001')
 
 
 class NotificationWorkflowTests(TestCase):

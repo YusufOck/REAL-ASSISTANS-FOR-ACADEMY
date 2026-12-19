@@ -102,8 +102,10 @@ def main():
                 break
             time.sleep(3)
         check('Real project AI job completes', current.get('analysis_status') == 'completed', analysis_status=current.get('analysis_status'))
+        check('Completed AI output remains stored after a phase update', len(current.get('embedding') or []) == 768 and bool(current.get('embedding_model')), embedding_dimensions=len(current.get('embedding') or []), embedding_model=current.get('embedding_model'))
         _, suggestions = call(lead, 'GET', root + 'suggestions/', expected=[200], name='Project-specific recommendations')
         check('Project recommendations contain candidates with scores', isinstance(suggestions, list) and bool(suggestions) and all('researcher_id' in x and ('score' in x or 'match_score' in x) for x in suggestions))
+        check('Project recommendations exclude the lead and use valid percentages', isinstance(suggestions, list) and all(x['researcher_id'] != lid and 0 <= x.get('score', x.get('match_score', -1)) <= 100 for x in suggestions))
         call(lead, 'POST', root + 'researchers/', {}, [400], 'Missing member ID gives validation error')
         call(lead, 'POST', root + 'researchers/', {'researcher_id': 2147483647}, [400, 404], 'Unknown member ID gives validation error')
         call(lead, 'POST', root + 'researchers/', {'researcher_id': aid, 'role': 'QA Collaborator'}, [201], 'Lead adds project participant')

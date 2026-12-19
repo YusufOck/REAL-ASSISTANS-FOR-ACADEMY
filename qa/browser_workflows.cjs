@@ -36,7 +36,7 @@ try{
  const lead=await actor(leadAccount);const member=await actor(memberAccount,{width:412,height:824});
  const me=(await call(lead,'GET','/researchers/me/')).data;const other=(await call(member,'GET','/researchers/me/')).data;
  pass('Two independent accounts sign in through UI and render dashboards');
- await lead.page.goto(ui+'/users');await lead.page.getByText(other.full_name,{exact:true}).first().waitFor();pass('Directory lists another user');
+ await lead.page.goto(ui+'/users');await lead.page.getByPlaceholder('Filter by name...').fill(other.full_name);await lead.page.getByText(other.full_name,{exact:true}).first().waitFor();pass('Directory search lists another user');
  await lead.page.goto(ui+'/projects');await lead.page.getByRole('button',{name:/START NEW PROJECT/}).click();
  const startButton=lead.page.getByRole('button',{name:/START OPERATION/});assert.equal(await startButton.isDisabled(),true);
  await lead.page.getByPlaceholder('Project Name (e.g., Quantum AI Lab)').fill(title);
@@ -54,9 +54,16 @@ try{
  await lead.page.goto(ui+'/researcher/'+other.researcher_id);await lead.page.getByRole('button',{name:'Invite Peer',exact:true}).waitFor();await lead.page.getByRole('button',{name:'Invite Peer',exact:true}).click();
  await lead.page.getByText(title,{exact:true}).click();const cover=marker+' cover note';await lead.page.getByPlaceholder('Write a message to synchronize research objectives...').fill(cover);
  const sent=lead.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/send-request/'));await lead.page.getByRole('button',{name:/SEND|LAUNCH|TRANSMIT/i}).last().click();assert.equal((await sent).status(),201);pass('Profile invitation sends the typed collaboration message');
- await member.page.reload();await member.page.getByRole('button',{name:'View notifications'}).click();await member.page.getByText(title,{exact:false}).last().click();
+ await member.page.reload();await member.page.getByRole('button',{name:'View notifications'}).click();
+ const marked=member.page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.includes('/notifications/'));
+ await member.page.getByText(title,{exact:false}).last().click();const markedResponse=await marked;assert.equal(markedResponse.status(),200);const markedId=Number(new URL(markedResponse.url()).pathname.split('/').filter(Boolean).at(-1));
  await member.page.getByRole('heading',{name:'Researcher Review',exact:true}).waitFor();await member.page.getByText(cover,{exact:false}).waitFor();
+ const readNotes=await call(member,'GET','/notifications/');assert.ok(readNotes.data.results.some(n=>n.notification_id===markedId&&n.is_read));pass('Opening a notification marks it read');
  const answer=marker+' acceptance note';await member.page.getByPlaceholder('Message to the researcher...').fill(answer);
+ if(!live){
+  await member.page.route('**/respond-request/',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Controlled local outage'})}),{times:1});
+  const failedDecision=member.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/respond-request/'));await member.page.getByRole('button',{name:'ACCEPT',exact:true}).click();assert.equal((await failedDecision).status(),503);await member.page.getByRole('heading',{name:'Researcher Review',exact:true}).waitFor();assert.equal(await member.page.getByPlaceholder('Message to the researcher...').inputValue(),answer);pass('Controlled decision failure keeps the modal and typed reply');
+ }
  const accepted=member.page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/respond-request/'));await member.page.getByRole('button',{name:'ACCEPT',exact:true}).click();assert.equal((await accepted).status(),200);pass('Mobile recipient views the message and accepts with a reply');
  await lead.page.goto(ui+'/dashboard');await lead.page.getByRole('button',{name:'View notifications'}).click();await lead.page.getByText(title,{exact:false}).last().click();
  await lead.page.getByRole('heading',{name:'Request Summary',exact:true}).waitFor();await lead.page.getByText('Response Message',{exact:true}).waitFor();await lead.page.getByText(answer,{exact:false}).waitFor();await lead.page.getByText(other.full_name,{exact:true}).last().waitFor();

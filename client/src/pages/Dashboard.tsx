@@ -108,6 +108,18 @@ export default function Dashboard() {
     }
   }
 
+  const openNotification = (notice: Notice) => {
+    if (notice.request_id) setSelectedRequest(notice)
+    setShowNotifications(false)
+    if (notice.is_read) return
+    void api.patch(`/notifications/${notice.notification_id}/`, { is_read: true })
+      .then(() => setProfile(current => current ? {
+        ...current,
+        notifications: current.notifications.map(item => item.notification_id === notice.notification_id ? { ...item, is_read: true } : item),
+      } : current))
+      .catch(() => toast.error('Notification could not be marked as read.'))
+  }
+
   const handleRespond = async (requestId: number, status: string, msg: string) => {
     try {
       await api.post("/researchers/respond-request/", {
@@ -187,7 +199,7 @@ export default function Dashboard() {
             className="relative p-2.5 bg-white/5 rounded-xl border border-white/10 text-slate-300/70 hover:text-indigo-200 transition"
           >
             <Bell className="w-5 h-5" />
-            {(profile?.notifications?.length ?? 0) > 0 && (
+            {profile?.notifications?.some(notice => !notice.is_read) && (
               <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-indigo-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(129,140,248,0.8)]" />
             )}
           </button>
@@ -297,10 +309,7 @@ export default function Dashboard() {
                   profile?.notifications.map((n) => (
                     <div
                       key={n.notification_id}
-                      onClick={() => {
-                        if (n.request_id) setSelectedRequest(n)
-                        setShowNotifications(false)
-                      }}
+                      onClick={() => openNotification(n)}
                       className="p-4 border-b border-white/5 hover:bg-white/[0.05] cursor-pointer transition"
                     >
                       <div className="flex justify-between items-start gap-2 mb-1">

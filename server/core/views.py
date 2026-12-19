@@ -472,10 +472,12 @@ class ProjectViewSet(viewsets.ModelViewSet):
         """
         🛡️ SECURITY LOCK: Only projects the user is involved in or leads.
         """
-        queryset = Project.objects.select_related('pi', 'department').prefetch_related(
-            'memberships__researcher', 'funding_grants__funding_agency',
-            Prefetch('analysisjob_set', queryset=AnalysisJob.objects.order_by('-pk')[:1], to_attr='latest_analysis_jobs'),
-        )
+        queryset = Project.objects.select_related('pi', 'department')
+        if self.action in ('list', 'retrieve'):
+            queryset = queryset.prefetch_related(
+                'memberships__researcher', 'funding_grants__funding_agency',
+                Prefetch('analysisjob_set', queryset=AnalysisJob.objects.order_by('-pk')[:1], to_attr='latest_analysis_jobs'),
+            )
         if self.request.user.is_staff:
             return queryset.order_by('-created_at')
         try:
@@ -501,7 +503,11 @@ class ProjectViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def perform_update(self, serializer):
         from .analysis import enqueue
-        previous = self.get_object()
+        # A worker may have finished after the view loaded serializer.instance.
+        # Reload under the same row lock the worker uses before saving any edit.
+        previous = Project.objects.select_for_update().get(pk=serializer.instance.pk)
+        serializer.instance = previous
+        serializer.validate(serializer.validated_data)
         changed = any(key in serializer.validated_data and getattr(previous, key) != serializer.validated_data[key] for key in ('title', 'summary', 'requirements'))
         instance = serializer.save()
         if changed:
