@@ -27,6 +27,8 @@ def main():
         assert args.base == 'https://real-assistans-for-academy.onrender.com/api'
     else:
         assert origin.hostname in ('127.0.0.1', 'localhost'), 'Stress mode only accepts an isolated local target'
+    health = requests.get(args.base.removesuffix('/api') + '/health/', timeout=90)
+    health.raise_for_status()
     accounts = json.loads(Path(args.accounts).read_text())['accounts']
     account = next((a for a in accounts if a['email'] == 'demo.lead@researchos.example'), accounts[0])
     response = requests.post(args.base + '/token/', json={'username': account['email'], 'password': account['password']}, timeout=90)
@@ -34,7 +36,7 @@ def main():
     token = response.json()['access']
     endpoints = ['/researchers/me/', '/projects/', '/researchers/', '/dashboard/general-stats/', '/departments/', '/notifications/']
     phases = [(1, 12), (2, 16), (4, 24), (8, 32)] if args.live else [(1, 24), (5, 50), (10, 80), (20, 100), (40, 120)]
-    report = {'target': args.base, 'live': args.live, 'read_only': True, 'stages': [], 'stop_reason': None}
+    report = {'target': args.base, 'backend_revision': health.headers.get('X-ResearchOS-Revision'), 'live': args.live, 'read_only': True, 'stages': [], 'stop_reason': None}
     target = Path(args.report)
     state = threading.local()
     lock = threading.Lock()

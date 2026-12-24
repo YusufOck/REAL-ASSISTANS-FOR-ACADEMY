@@ -1,16 +1,16 @@
 # ResearchOS kurtarma ve devam rehberi
 
-**Güncel canlı yol:** [Özel şema kurtarma planı](recovery/PRIVATE_SCHEMA_RECOVERY.md). Tüm canlı metadata geldi; uyumsuz eski public tablolarını mevcut ORM ile temizlemeyin. Yeni şema ve 4 erişilebilir hesabı SQL Editor'de kuran özel dosya hazır. Aşağıdaki eski public migration/legacy kayıt adımları yalnızca uyumlu şemalar için geçerlidir; gerçek public şemaya uygulanmaz. Backend deployment ve yedekli eski veri temizliği henüz yapılmadı.
+**Güncel durum:** Yeni `researchos_recovery_v1` şeması kuruldu; Render backend ve Vercel arayüzü yayında. İşlev ve yük doğrulaması [QA raporunda](qa/QA_REPORT.md), makine tarafından okunabilir sonuçlar [sonuç özetinde](qa/results-summary.json) kayıtlıdır. Eski public veriler temizlenmedi. [Özel şema kurtarma planı](recovery/PRIVATE_SCHEMA_RECOVERY.md) kurulum geçmişini açıklar; mevcut kurulum SQL dosyasını yeniden çalıştırmayın.
 
 ## Durum ve güvenli sınırlar
 
-Kod ve testler bu checkout'ta hazır. Canlıya deployment veya Supabase üzerinde migration/silme yapılmadı. Canlı bağlantı ayarı mevcut, fakat bu ortamda PostgreSQL TCP kapalı; parola henüz agent tarafından doğrulanmadı. Kullanıcı SQL Editor üzerinden metadata getirdi ve yeni özel şemayı bu yoldan kurabilecek. Tam SQL dosyası `.academy/recovery-install-final.sql`; uygulama ve doğrulama yolu yukarıdaki özel şema planındadır. HTTPS üzerinden çalışan Gemini anahtarı doğrulandı.
+Canlı API üzerinden giriş, proje/üyelik/mesaj/bildirim işlemleri ve gerçek Gemini analizinin kaydedilmesi doğrulandı. Doğrudan canlı PostgreSQL TCP bağlantısı bu çalışmada kullanılmadı; birim testleri ayrı yerel veritabanlarında, canlı kabul testleri HTTPS API üzerinden çalıştı. Mevcut kullanıcı ve projeleri koruyun; yalnızca testin kendi QA kayıtları temizlendi. Kimlik bilgileri ve ham test çıktıları `/workspace/.academy` altında Git dışında tutulur.
 
 `RECOVERY_CHECKPOINT.md` kesintiden sonra devam noktasıdır. `/workspace/RESEARCHOS-INCELEME.md` eski bulguları içerir; güncel düzeltme durumu checkpoint ve test sonuçlarıdır.
 
 ## Canlı kurtarmanın sıradaki adımı
 
-Bu ortamın canlı proxy durumunda `policy.tcp.enabled=false`; sorun yalnızca DNS değildir. TCP izni olmadan PostgreSQL'e erişim denenip başarısız parola sonucu çıkarılmamalı. Supabase panelinin SQL Editor bölümünde `server/scripts/supabase_inventory.sql` salt okunur çalıştırılabilir. Tek JSON sonucu şema/migration/sayım bilgisidir; parola veya API anahtarı seçmez. Render Shell varsa mevcut sunucunun PostgreSQL bağlantısı kullanılabilir; erişim yolu netleşmeden canlı işlem yapılmaz.
+Eski public şemanın temizliği ayrı bir iştir: tam yedek, geri yükleme doğrulaması ve bağımlılık incelemesi tamamlanmadan uygulanmaz. Yeni özel şemaya veya sonradan oluşturulan hesap/projelere eski “bütün hesaplar dummy” varsayımı uygulanmaz. Gerekli metadata Supabase SQL Editor'de salt okunur sorgularla alınabilir. Ortam yeniden açıldığında güncel erişim izinlerini ve gerçek bağlantı sonucunu kontrol edin; geçmiş TCP/DNS kısıtlarını güncel durum diye varsaymayın.
 
 ## Yerel geliştirme
 
@@ -97,4 +97,4 @@ git diff --check
 
 Backend testleri gerçek migration zincirini, eski veriden yükseltmeyi, yetki reddini, AI hatasında veri korumayı ve demo temizliğinin dış referansta durmasını kapsar. Frontend testleri token yenileme, sayfalama ve radar verisi doğrulamasını kapsar. Headless Chromium kontrolü `/workspace/.academy/e2e.cjs` ile ayrı e2e SQLite kopyasında yapıldı; gerçek veritabanına yönlendirmeyin. Bu yerel geçici script snapshot dışında yeniden oluşturulabilir; komut satırı testleri depoda kalıcıdır.
 
-Bulut ortamındaki izole PostgreSQL 16.2 üzerinde aynı suite 66 testle geçti. `PYTHONPATH=/workspace/.academy /workspace/.academy/clean-python52/bin/python server/manage.py test core --settings=settings_pg_rehearsal --noinput` yalnızca yerel Unix soketini kabul eden özel ayarı kullanır. Testler yeni bir test DB'si oluşturur; canlı Supabase kopyası değildir. PostgreSQL'e özel kontroller: yedek planı dışındaki `ON DELETE CASCADE` FK'de temizliğin engellenmesi, şema kapısının salt okunur transaction kullanması ve ikinci SQL sorgusunun gerçek tip/default/null metadatasını salt okunur üretmesi. Varsayılan SQLite suite aynı 63 testi çalıştırır, bu 3 kontrolü atlar.
+Son doğrulamada izole PostgreSQL üzerinde 95 testin tamamı geçti. `PYTHONPATH=/workspace/.academy /workspace/.academy/clean-python52/bin/python server/manage.py test core --settings=settings_pg_rehearsal --noinput` yalnızca özel yerel Unix soketini kabul eden ayarı kullanır; canlı Supabase verisine bağlanmaz. SQLite turunda 88 test geçti, PostgreSQL'e özel 7 test atlandı. Frontend'de 19 test, canlıda 71 API ve 18 tarayıcı kontrolü geçti. Güncel tekrar çalıştırma komutları ve ölçüm sınırları `qa/README.md` ile `qa/QA_REPORT.md` içindedir.

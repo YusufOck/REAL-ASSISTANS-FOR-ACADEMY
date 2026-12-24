@@ -1,0 +1,98 @@
+{
+  "report_generated_at": "2026-12-24T18:05:32+00:00",
+  "tested_backend_revision": "09500cdcc9fcc22b4051f8283a4733446abb39f5",
+  "unit": {
+    "postgresql": {
+      "passed": 95,
+      "failed": 0
+    },
+    "sqlite": {
+      "passed": 88,
+      "skipped_postgresql_only": 7,
+      "failed": 0
+    },
+    "frontend": {
+      "passed": 19,
+      "failed": 0
+    }
+  },
+  "functional": {
+    "live_api_passed": 71,
+    "live_browser_passed": 18,
+    "isolated_browser_passed": 20,
+    "uncaught_live_browser_errors": 0
+  },
+  "live_load": {
+    "read_only": true,
+    "new_requests_per_second_cap": 4,
+    "requests": 84,
+    "errors": 0,
+    "p95_reduction_at_8_clients_percent": 60.6,
+    "stages": [
+      {
+        "client_limit": 1,
+        "requests": 12,
+        "before_p95_seconds": 2.959,
+        "after_p95_seconds": 2.729,
+        "after_error_count": 0,
+        "after_requests_per_second": 0.59
+      },
+      {
+        "client_limit": 2,
+        "requests": 16,
+        "before_p95_seconds": 2.888,
+        "after_p95_seconds": 3.064,
+        "after_error_count": 0,
+        "after_requests_per_second": 1.08
+      },
+      {
+        "client_limit": 4,
+        "requests": 24,
+        "before_p95_seconds": 4.036,
+        "after_p95_seconds": 2.722,
+        "after_error_count": 0,
+        "after_requests_per_second": 2.03
+      },
+      {
+        "client_limit": 8,
+        "requests": 32,
+        "before_p95_seconds": 7.459,
+        "after_p95_seconds": 2.942,
+        "after_error_count": 0,
+        "after_requests_per_second": 2.88
+      }
+    ]
+  },
+  "isolated_stress": {
+    "synthetic_profiles_plus_local_seed_and_test_profiles": 507,
+    "projects": 51,
+    "max_client_limit": 40,
+    "requests": 374,
+    "errors": 0,
+    "p95_at_40_clients_seconds": 1.843,
+    "web_process_peak_rss_sum_mib": 286.2,
+    "memory_excludes_ai_worker": true
+  },
+  "postflight": {
+    "qa_projects_remaining": 0,
+    "qa_notifications_remaining": 0,
+    "qa_profile_titles_remaining": 0,
+    "existing_project_analysis_healthy": true
+  },
+  "scope_limits": [
+    "Messaging consists of collaboration cover notes and decision replies; no standalone chat/DM module.",
+    "No general push/WebSocket delivery for notifications; UI updates by page load/Refresh.",
+    "Warm-service, short bounded load measurements; not a capacity or 24/7 availability guarantee.",
+    "Browser checks used Chromium on desktop and a mobile viewport.",
+    "New-account creation UI was verified in the isolated database, not by leaving additional accounts in production."
+  ],
+  "test_execution_date_utc": "2026-12-19",
+  "resume_verification": {
+    "checked_at": "2026-12-24T18:04:24.148876+00:00",
+    "backend_revision": "09500cdcc9fcc22b4051f8283a4733446abb39f5",
+    "health_status": "ok",
+    "qa_projects_remaining": 0,
+    "qa_notifications_remaining_in_controlled_dashboard_entries": 0,
+    "qa_profile_titles_remaining": 0
+  }
+}

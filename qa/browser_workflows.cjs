@@ -7,6 +7,7 @@ const crypto=require('node:crypto');
 const [ui,apiRoot,accountsPath,output,...flags]=process.argv.slice(2);
 assert.ok(ui&&apiRoot&&accountsPath&&output,'Usage: ui-origin api-root accounts-file report-directory [--allow-live-writes]');
 const live=new URL(ui).protocol==='https:';assert.ok(!live||flags.includes('--allow-live-writes'),'Live writes require explicit authorization flag');
+if(live){assert.ok(['https://reserchos.com.tr','https://www.reserchos.com.tr'].includes(ui));assert.equal(apiRoot,'https://real-assistans-for-academy.onrender.com/api');}else{assert.ok(['127.0.0.1','localhost'].includes(new URL(ui).hostname));assert.ok(['127.0.0.1','localhost'].includes(new URL(apiRoot).hostname));}
 const marker='QA-UI-'+Date.now()+'-'+crypto.randomUUID().slice(0,6);const title=marker+' Robotics';
 fs.mkdirSync(output,{recursive:true});
 const report={target:ui,live,marker,checks:[],apiResponses:[],browserErrors:[],cleanup:[]};
