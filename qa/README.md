@@ -23,3 +23,19 @@ python qa/load_audit.py --base https://real-assistans-for-academy.onrender.com/a
 Canlı yük testi yalnız okuma uçlarında 1→2→4→8 istemci sınırı ve en çok 4 yeni istek/sn ile sınırlıdır. Her aşama sonunda hata oranı %5'e ulaştığında, en az iki timeout oluştuğunda veya p95 15 saniyeyi aştığında sonraki aşama durdurulur. İzole ortam stres testi ayrı değerlendirilir; ücretsiz Render için kapasite garantisi değildir.
 
 Ayrı bir sohbet/DM modeli veya ekranı mevcut değildir. Mesajlaşma doğrulaması, mevcut işbirliği isteği mesajı ve karar cevabını kapsar. Eski public Supabase verisinin temizliği bu test çalışmasının parçası değildir.
+
+## İki hesapla sunum provası
+
+Kullanıcı rehberi: [SUNUM_SENARYOSU.md](../demo/SUNUM_SENARYOSU.md). Kopyalanabilir proje/profil metinleri [sunum-senaryosu.json](../demo/sunum-senaryosu.json) içindedir; parola içermez.
+
+`presentation_workflow.cjs` gerçek domain üzerinde sırasıyla giriş, araştırmacı arama, proje oluşturma, gerçek AI işinin kalıcı sonucunu bekleme, **beklenen ikinci hesabın gerçekten AI aday listesinde görünmesini**, aday satırından profil açma, mesajlı davet, mesajlı kabul, üyelik/erişim, aşama değiştirme, üyeyi çıkarma ve bildirim temizliğini doğrular. Hesap dosyasındaki ilk kişi yürütücü, ikinci kişi adaydır. Kendi oluşturduğu tek projeyi ve o projeye bağlı iki hesabın bildirimlerini temizler; hesapları silmez. Rapor proje ID'sini oluşturulur oluşturulmaz kaydeder; yarım kalan koşuda bu ID üzerinden yalnız o projenin temizliğini tamamlayın.
+
+`prepare_presentation.cjs` önce başarılı ve temizlenmiş bir prova raporu ister. İki yeni hesabı gerçek Register ekranından açar; biyografileri Profile ekranından kaydeder ve gerçek AI analizini doğrular. Parolaları **ilk canlı işlemden önce Git dışındaki özel dosyaya** yazar. Kesintide aynı özel dosyayla devam edin; tekrar hesap veya parola üretmeyin. Bu hesaplar sunum için bilerek korunur.
+
+```sh
+node qa/presentation_workflow.cjs /private/ordered-two-accounts.json /private/first-scenario.json /private/rehearsal --allow-live-writes
+node qa/prepare_presentation.cjs /private/rehearsal/report.json demo/sunum-senaryosu.json /private/presentation-accounts.json /private/setup/report.json --allow-live-writes
+node qa/presentation_workflow.cjs /private/presentation-accounts.json demo/sunum-senaryosu.json /private/presentation-verification --allow-live-writes
+```
+
+Aynı Linux/Playwright/Chromium ve güvenilir HTTPS CA ön koşulları geçerlidir; sertifika doğrulamasını kapatmayın. İlk prova ve yeni hesap doğrulaması sırayla çalıştırılır. Sonrasında iki hesabın proje/bildirim sayısının sıfır olduğunu salt okunur kontrol edin. Sunum parolalarını Git'e, test raporuna veya konsola yazmayın.

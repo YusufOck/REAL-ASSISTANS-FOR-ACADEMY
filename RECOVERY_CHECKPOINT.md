@@ -1,5 +1,16 @@
 # ResearchOS kurtarma kontrol noktası
 
+## Güncel devam noktası — hocaya sunum demosu hazır
+
+- Kullanıcı iki hesapla proje oluşturma → gerçek AI aday önerisi → mesajlı davet → karşı hesaptan cevap/kabul → ekip üyeliği akışı istedi. Önce ayrı prova başarılı olacak, sonra temiz sunum hesapları/senaryosu hazırlanacak.
+- Prova mevcut kontrollü demo.lead ve demo.researcher hesaplarıyla yapılacak; yalnız bu koşunun oluşturduğu proje ve bildirimler temizlenecek. Mevcut kullanıcı/projelere dokunma. Prova sonrası iki yeni sunum hesabının kimlikleri ve parolaları Git dışında `.academy/presentation-demo-accounts.json` dosyasında tutulacak.
+- İlk prova tamamlandı: `.academy/presentation-rehearsal-verified/report.json`, **12/12 başarılı**, aday Demo Researcher gerçek AI önerilerinde 1. sıra/%69.4; proje 11 HTTP 204 ile silindi. Önceki proje 10 denemesi de temizlendi. İlk denemedeki tamamlandı/null sonuç anı, proje yüklenmesi ile iş durumunun serileştirilmesi arasındaki eşzamanlı tamamlanmaya denk geldi; koşucu taze okumada gerçek 768 boyutlu sonucu doğrular. Kalıcı AI veri kaybı görülmedi.
+- Sunum hesapları oluşturuldu: **Deniz araştırmacı 6**, **Ece araştırmacı 7**. İkisi de gerçek Register → Profile kaydet akışından geçti; gerçek Gemini profil analizleri completed, 768 boyutlu embedding ve anlamlı yetenekler doğrulandı. `.academy/presentation-setup/report.json` **4/4 başarılı**. Kimlik/parola dosyası `.academy/presentation-demo-accounts.json`, kullanıcı için özel giriş rehberi `.academy/SUNUM_HESAPLARI.md` (ikisi de 0600, Git dışında). Kesintide bu dosyaları yeniden kullan; tekrar hesap veya parola üretme.
+- İkinci prova **12/12 başarılı**: `.academy/presentation-final-verification/report.json`. Akıllı Sera projesinde Ece gerçek AI önerilerinde **1. sıra / %77.2**, hazır sonucu gözleme 7.6 sn. Mesajlı davet/kabul, üyelik, üye çıkarma, bildirim silme ve ACTIVE aşaması gerçek UI üzerinden geçti. Proje 12 HTTP 204 ile temizlendi. Her iki hesabın 0 proje/0 bildirim/0 okunmamış ve completed analiz + 768 embedding durumu `.academy/presentation-postflight.json` ile **2026-12-24** tarihinde ayrıca doğrulandı. Mevcut projeler 1 ve 2 korundu, toplam 7 profil/2 proje.
+- Kullanıcı teslimi hazır: `demo/SUNUM_SENARYOSU.md` kopyalanabilir proje/davet/cevap metinleriyle adım adım Türkçe rehber; `demo/DEMO_TEST_SONUCU.md` test kanıtı/sınırlar; özel `.academy/SUNUM_HESAPLARI.md` iki giriş bilgisi. Hesaplar bilerek korunuyor; yeniden oluşturma, silme veya parola değiştirme. Kullanıcı sunumda yeni projeyi kendisi oluşturacak. Bu görevde uygulama çalışma kodu değiştirilmedi; sadece senaryo/prova koşucuları/raporlar eklendi.
+- Tamamlanan çalışmayı tekrar başlatma. Kesintide bu bölümü ve özel son durum raporunu oku. Kullanıcı yeni istek vermediyse yalnız teslim dosyalarının commit/push ve kullanıcıya link verilmesi adımlarını tamamla.
+- Ürün sınırı: bağımsız chat/DM yok; mesajlaşma davet mesajı ve karar cevabıdır. Yeni bildirim için sayfa yenilenir. Bu sınır sunum rehberinde açıkça yazılacak.
+
 ## Güncel devam noktası — kapsamlı QA tamamlandı
 
 - Test edilen ve son sağlık isteğinde HTTP 200 ile doğrulanan canlı uygulama sürümü: **09500cdcc9fcc22b4051f8283a4733446abb39f5**. Render 2 süreç × 4 gthread ile çalışıyor; Vercel'de global araştırmacı araması da doğrulandı. Kod düzeltmeleri yayımlandı; rollback gerektiren bir hata görülmedi.

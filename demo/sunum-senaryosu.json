@@ -1,0 +1,24 @@
+{
+  "title": "Akıllı Sera - Su Tasarrufu ve Sulama Tahmini",
+  "summary": "Sera sensörlerinden gelen nem ve sıcaklık verilerini kullanarak sulama ihtiyacını tahmin eden akademik araştırma projesi. Hedef, ölçülebilir su tasarrufu ve tekrar üretilebilir bir veri analizi süreci geliştirmek.",
+  "requirements": "Python, Machine Learning, Pandas, Sensor Data Analysis, Environmental Monitoring, IoT. Analyze greenhouse soil moisture and temperature sensor data using Pandas, train a machine learning model to predict irrigation needs, and evaluate water savings with a reproducible Python pipeline.",
+  "budget": "1500",
+  "invitation": "Merhaba Ece, Python ve makine öğrenmesi deneyimin akıllı sera projemizle uyumlu. Sensör verilerinin analizi ve sulama tahmin modelini geliştirmek için ekibimize katılır mısın?",
+  "reply": "Merhaba Deniz, davetini kabul ediyorum. Python ve Pandas ile sensör verilerini temizleme ve sulama tahmin modelini geliştirme görevini üstlenebilirim.",
+  "profiles": [
+    {
+      "purpose": "lead",
+      "full_name": "Sunum Deniz Yılmaz",
+      "title": "Sera Araştırması Proje Koordinatörü",
+      "department_id": 1,
+      "bio": "Fictional presentation researcher coordinating academic greenhouse irrigation research. I design environmental monitoring studies, integrate IoT soil moisture and temperature sensors, and organize reproducible experiments to measure water savings. My expertise includes Python, IoT, Environmental Monitoring, Research Design and Project Coordination. I am looking for a collaborator experienced in Machine Learning, Pandas and Sensor Data Analysis."
+    },
+    {
+      "purpose": "member",
+      "full_name": "Sunum Ece Kaya",
+      "title": "Makine Öğrenmesi ve Sensör Verisi Araştırmacısı",
+      "department_id": 1,
+      "bio": "Fictional presentation researcher specializing in Python, Machine Learning, Pandas, Sensor Data Analysis, Environmental Monitoring and IoT. I clean greenhouse soil moisture and temperature sensor datasets with Pandas, build reproducible Python pipelines, and train machine learning models to predict irrigation needs. I evaluate predictive accuracy and water savings for smart greenhouse research. I can contribute sensor data preparation, feature engineering and irrigation prediction model development."
+    }
+  ]
+}
