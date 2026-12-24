@@ -12,6 +12,7 @@ const Profile = lazy(() => import("./pages/Profile"))
 const ResearcherDetail = lazy(() => import("./pages/ResearcherDetail"))
 const Projects = lazy(() => import("./pages/Projects"))
 const UsersPage = lazy(() => import("./pages/UsersPage"))
+const Messages = lazy(() => import("./pages/Messages"))
 
 function App() {
   return (
@@ -37,6 +38,7 @@ function App() {
           <Route path="/projects" element={<Projects />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/messages" element={<Messages />} />
           <Route path="/researcher/:id" element={<ResearcherDetail />} />
         </Route>
 

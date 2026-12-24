@@ -26,6 +26,8 @@ Anlatım: “Deniz araştırma tasarımına ve sensör entegrasyonuna odaklanıy
 
 ## 3. Projeyi oluştur — 1 dakika
 
+Bu adımdan önce bağımsız sohbeti de gösterebilirsin: Deniz hesabında Ece'nin profilini aç → **Message**. `Merhaba Ece, akıllı sera araştırmam için seninle görüşmek istiyorum.` yazıp **Send message** düğmesine bas. Ece hesabında **Messages** menüsüne gir, Deniz'in konuşmasını aç ve `Merhaba Deniz, sensör verisi analizi ve tahmin modeli konusunda katkı sunabilirim.` cevabını gönder. Deniz'in açık sohbetine cevap sayfa yenilenmeden gelir; Ece mesajı açınca **Read** bilgisi görünür. Bu sohbetin proje veya davet oluşturulmasına bağlı olmadığını belirt.
+
 Deniz hesabında https://www.reserchos.com.tr/projects → **START NEW PROJECT**.
 
 **Project Name:**
@@ -72,7 +74,7 @@ Merhaba Ece, Python ve makine öğrenmesi deneyimin akıllı sera projemizle uyu
 
 ## 6. Ece olarak daveti cevapla — 1 dakika
 
-Gizli penceredeki Ece hesabına geç: https://www.reserchos.com.tr/dashboard . **Sayfayı yenile**; sağ üstteki **bildirim zilini** aç. Akıllı Sera projesinin davetine tıkla.
+Gizli penceredeki Ece hesabına geç: https://www.reserchos.com.tr/dashboard . Sağ üstteki **bildirim zilini** aç. Akıllı Sera projesinin davetine tıkla. Sayfayı yenilemen gerekmez; görünür pencerede bildirimler yaklaşık **8 saniyede bir** güncellenir, pencereye dönünce de kontrol edilir.
 
 **Researcher Review** ekranında Deniz'in mesajını göster. Cevap kutusuna şunu yaz:
 
@@ -84,7 +86,7 @@ Merhaba Deniz, davetini kabul ediyorum. Python ve Pandas ile sensör verilerini 
 
 ## 7. Sonucu Deniz olarak göster — 1 dakika
 
-Normal pencereye dön. Deniz'in dashboard'unu **yenile**, bildirim zilini aç ve kabul bildirimine bas. **Request Summary → Response Message** bölümünde Ece'nin yazdığı cevabı göster.
+Normal pencereye dön. Deniz'in dashboard'unda bildirim zilini aç ve otomatik gelen kabul bildirimine bas. **Request Summary → Response Message** bölümünde Ece'nin yazdığı cevabı göster.
 
 Sonra **Projects → Akıllı Sera** detayını aç. Ece'nin ekip listesine eklendiğini göster. **ACTIVE** düğmesine basarak projeyi aktif aşamaya geçir.
 
@@ -104,8 +106,8 @@ Yeni hesaba giriş yaptıktan sonra **Settings / Profile** bölümünden unvan v
 
 ## Sunumda açıkça belirtilmesi gereken sınırlar
 
-- Mesajlaşma, **davet mesajı ve kabul/ret cevabı** şeklindedir. Ayrı bir anlık chat/DM ekranı henüz yok.
-- Yeni bildirimler için sayfayı yenile. Genel anlık push/WebSocket bildirimi henüz yok.
+- **Messages** ekranı projeden bağımsız özel sohbet sunar; davet mesajı ve kabul/ret cevabı ayrıca korunur. Açık sohbette yeni mesajlar yaklaşık **5 saniyede bir** alınır.
+- Bildirimler ve okunmamış mesaj sayacı görünür pencerede yaklaşık **8 saniyede bir** güncellenir. Sekme gizliyken veya bağlantı yokken kontrol durur; geri dönünce devam eder. Bu sürüm WebSocket veya tarayıcı kapalıyken push bildirimi kullanmaz.
 - Yeni proje ve profil analizleri dış AI servisine bağlıdır. Hazır profiller bu beklemeyi azaltır; yeni proje analizi için kısa süre gerekebilir.
 - Bölüm listesi şu anda iki demo bölümünden oluşur; tam üniversite bölüm kataloğu değildir.
 

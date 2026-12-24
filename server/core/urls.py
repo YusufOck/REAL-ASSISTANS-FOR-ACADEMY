@@ -2,6 +2,7 @@
 
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from .messaging import DirectMessageViewSet
 
 # 1. JWT Token View'larını Çağırıyoruz (Giriş işlemleri için ŞART)
 from rest_framework_simplejwt.views import (
@@ -41,6 +42,7 @@ router.register(r'skills', SkillViewSet, basename='skill')
 
 # 🛰️ BİLDİRİM HATTI: Artık hata vermeden otonom olarak çalışacak
 router.register(r'notifications', NotificationViewSet, basename='notifications')
+router.register(r'messages', DirectMessageViewSet, basename='messages')
 
 router.register(r'network', NetworkViewSet, basename='network')
 router.register(r'dashboard', DashboardViewSet, basename='dashboard')

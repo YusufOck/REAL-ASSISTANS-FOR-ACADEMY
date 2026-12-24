@@ -1,5 +1,14 @@
 # ResearchOS kurtarma kontrol noktası
 
+## Yeni aktif görev — özel sohbet ve otomatik bildirim
+
+- Kullanıcı bağımsız chat ve sayfa yenilemeden bildirim istedi (annotation d895285f-fbd1-4e57-abd5-bf97acebdc89). Çalışma henüz canlıya gönderilmedi. Sunum hesapları 6/7 ve mevcut projeler 1/2 korunuyor.
+- Yeni `DirectMessage` modeli / `0028_direct_messages` migration, özel `/api/messages/` API'si (idempotent gönderim, 30/dk sınır, kendi konuşmaları, unread/okunma, sıralı yeni mesaj ve eski geçmiş), `/api/notifications/feed/` hafif besleme eklendi.
+- Frontend Messages sayfası, profilde Message düğmesi, yan menüde sayaçlar ve görünür sekmede 5/8 sn arka plan kontrolü eklendi. Gizli/offline sekmede istek yok, hata sonrası gecikme artar; skill taslağı bildirim güncellemesiyle ezilmez.
+- Backend tam testler **PostgreSQL 104/104**, SQLite 97 geçti + 7 PG skip; frontend **22/22**, ESLint/build/migration drift başarılı. Okunma bilgisi, yeni mesaj delta sorgusunda da ayrı `read_through` alanıyla güncellenir. Yerel sabit son sürüm Chromium **11/11 başarılı**; kesin yeni mesaj satırında okunma kontrolü ve kayıp yanıt/tekrarlı gönderim dahil `.academy/messaging-local-browser-stable/report.json` altında kayıtlı. Ara koşudaki backend restart anı testin kayıp yanıt enjeksiyonunu bozdu; o başarısız koşuyu final kanıt sayma.
+- Canlı doğrudan DB bağlantısı yeniden denendi: DNS hatası. SQL paketi `server/scripts/supabase_messaging_upgrade.sql` izole PostgreSQL'de tekrar uygulanma, veri koruma, RLS ve Django başlangıç şema kapısından geçti (`.academy/messaging-sql-proof.json`). **Kullanıcı SQL'i canlıda çalıştırdı ve başarılı JSON'u gönderdi**: 0028 installed, 7 profil/2 proje korunmuş, public_data_changed=false. Kanıt `.academy/messaging-live-install-result.json`; tekrar kullanıcıdan isteme.
+- Sonraki adımlar: son yerel Chromium ve test sonuçlarını kontrol et, kodu recovery dalı + main'e yayımla. `/health/` X-ResearchOS-Revision ile yeni backend sürümünü doğrula, domain üzerinden `qa/messaging_browser.cjs` canlı kabulünü dört eski kontrollü demo hesabı dosyasıyla çalıştır (yazma bayrağı gerekir). Sunum hesapları 6/7'nin mesaj/proje/bildirim başlangıcını değiştirme; canlı chat prova mesajları eski iki kontrollü hesapta bilerek kalabilir. Yalnız test projesi/bildirimleri temizle. Kullanıcı rehberi güncellendi; sonuç raporunu gerçek canlı ölçümlerle tamamla. Parolaları/token'ları yazdırma.
+
 ## Güncel devam noktası — hocaya sunum demosu hazır
 
 - Kullanıcı iki hesapla proje oluşturma → gerçek AI aday önerisi → mesajlı davet → karşı hesaptan cevap/kabul → ekip üyeliği akışı istedi. Önce ayrı prova başarılı olacak, sonra temiz sunum hesapları/senaryosu hazırlanacak.

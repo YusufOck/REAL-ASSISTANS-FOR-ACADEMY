@@ -39,7 +39,7 @@ Akıllı Sera projesinde hazır AI sonucunun gözlenmesi yaklaşık **7.6 saniye
 
 ## Eksik ürün özellikleri ve kapsam
 
-Bu sunum akışını engelleyen bir işlev hatası bulunmadı. **Bağımsız chat/DM ve genel anlık push/WebSocket bildirimi henüz yok.** Mesajlaşma davet/cevap üzerinden; yeni bildirim görüntüleme sayfa yenilemeyle çalışıyor. Bölümler iki demo bölümüdür. AI servisinin gelecekteki erişilebilirliği ve ücretsiz Render'ın uyku davranışı bu testle garanti edilemez.
+Bu ilk sunum provasında akışı engelleyen bir işlev hatası bulunmadı. İlk prova anında bağımsız chat ve arka plan bildirim güncellemesi yoktu. Kullanıcının sonraki isteğiyle bu özellikler eklendi; güncel doğrulama [MESSAGING_REPORT.md](../qa/MESSAGING_REPORT.md) içinde ayrı kayıtlıdır. Bölümler iki demo bölümüdür. AI servisinin gelecekteki erişilebilirliği ve ücretsiz Render'ın uyku davranışı bu testle garanti edilemez.
 
 Bu çalışma sunum senaryosunun gerçek sitedeki kabul testidir; önceki tüm birim/stres testlerinin tekrar çalıştırıldığı anlamına gelmez. Önceki kapsamlı sonuçlar [QA_REPORT.md](../qa/QA_REPORT.md) içinde ayrı tarihle kayıtlıdır.
 

@@ -22,7 +22,18 @@ python qa/load_audit.py --base https://real-assistans-for-academy.onrender.com/a
 
 Canlı yük testi yalnız okuma uçlarında 1→2→4→8 istemci sınırı ve en çok 4 yeni istek/sn ile sınırlıdır. Her aşama sonunda hata oranı %5'e ulaştığında, en az iki timeout oluştuğunda veya p95 15 saniyeyi aştığında sonraki aşama durdurulur. İzole ortam stres testi ayrı değerlendirilir; ücretsiz Render için kapasite garantisi değildir.
 
-Ayrı bir sohbet/DM modeli veya ekranı mevcut değildir. Mesajlaşma doğrulaması, mevcut işbirliği isteği mesajı ve karar cevabını kapsar. Eski public Supabase verisinin temizliği bu test çalışmasının parçası değildir.
+Önceki kapsamlı QA raporundaki mesajlaşma, işbirliği isteği mesajı ve karar cevabını kapsar. Sonradan eklenen bağımsız özel sohbet ve otomatik bildirim kontrolleri [MESSAGING_REPORT.md](MESSAGING_REPORT.md) içinde ayrı izlenir. Eski public Supabase verisinin temizliği bu test çalışmasının parçası değildir.
+
+## Özel sohbet ve arka plan bildirimleri
+
+`messaging_browser.cjs`, iki eski kontrollü demo hesapla görünür sayfada davet/kabul bildirimlerinin otomatik gelişini, özel mesajlaşmayı, okunma bilgisini, taslağın korunmasını, HTML'in metin olarak gösterilmesini, mobil görünümü ve kalıcı geçmişi doğrular. Yerelde sunucu mesajı kaydettikten sonra yanıtın kaybolması da enjekte edilir; tekrar gönderim aynı UUID ile tek mesaj oluşturmalıdır. Canlıya hata enjekte edilmez. Bu koşucu chat prova mesajlarını iki kontrollü hesabın geçmişinde bilerek bırakır; kendi oluşturduğu proje ve bildirimleri temizler. Sunum hesapları 6/7 kullanılmaz.
+
+```sh
+node qa/messaging_browser.cjs http://127.0.0.1:5173 http://127.0.0.1:9000/api /private/local-accounts.json /private/local-chat
+node qa/messaging_browser.cjs https://www.reserchos.com.tr https://real-assistans-for-academy.onrender.com/api /private/live-accounts.json /private/live-chat --allow-live-writes
+```
+
+Canlı dağıtımdan önce `0028_direct_messages` uygulanmış olmalıdır. Supabase SQL Editor için yalnız yeni tabloyu ekleyen `server/scripts/supabase_messaging_upgrade.sql` paketi Django migration DDL'siyle hazırlanmıştır. Paket mevcut özel şemayı ve 0027 geçmişini doğrular; takip edilmeyen mevcut tabloyu değiştirmez. Tekrar uygulanabilir. Mevcut public şemaya, hesaplara, projelere veya bildirimlere müdahale etmez. Standart Django ortamında aynı migration `manage.py migrate` ile operatör tarafından uygulanabilir; build/start scriptleri otomatik migration çalıştırmaz.
 
 ## İki hesapla sunum provası
 

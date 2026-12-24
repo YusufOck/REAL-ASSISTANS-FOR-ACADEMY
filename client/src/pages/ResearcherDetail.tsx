@@ -191,6 +191,7 @@ export default function ResearcherDetail() {
               “{researcher.bio}”
             </p>
           )}
+          {myId && myId !== Number(id) && <Button onClick={() => navigate(`/messages?peer=${id}`)} className="mt-5 bg-indigo-600 hover:bg-indigo-500">Message</Button>}
         </div>
 
         {/* Request Type Selector */}

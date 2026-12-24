@@ -656,6 +656,16 @@ class NotificationViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     http_method_names = ['get', 'patch', 'delete', 'head', 'options']
 
+    @action(detail=False, methods=['get'])
+    def feed(self, request):
+        researcher = get_object_or_404(Researcher, user=request.user)
+        serializer = ResearcherMeSerializer()
+        return Response({
+            'notifications': serializer.get_notifications(researcher),
+            'unread_count': researcher.notifications.filter(is_read=False).count(),
+            'message_unread_count': DirectMessage.objects.filter(recipient=researcher, read_at__isnull=True).count(),
+        })
+
     def get_queryset(self):
         # 🛡️ SECURITY SEAL: Show/delete only notifications of the logged-in researcher
         try:

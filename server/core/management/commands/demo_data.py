@@ -14,7 +14,7 @@ from core.models import DemoDataset, Department, Project, ProjectResearcher, Res
 from core.recovery_schema import assert_cleanup_schema
 
 NAME = 'researchos-demo-v1'
-DELETE_ORDER = ['admin.LogEntry', 'core.AnalysisJob', 'core.Notification', 'core.CollaborationRequest', 'core.AuthorPublication', 'core.Publication', 'core.FundingAgencyGrant', 'core.ProjectResearcher', 'core.Project', 'core.ResearcherSkill', 'core.EntityTag', 'core.Researcher', 'auth.User', 'core.Department', 'core.Skill', 'core.Tag', 'core.FundingAgency']
+DELETE_ORDER = ['admin.LogEntry', 'core.DirectMessage', 'core.AnalysisJob', 'core.Notification', 'core.CollaborationRequest', 'core.AuthorPublication', 'core.Publication', 'core.FundingAgencyGrant', 'core.ProjectResearcher', 'core.Project', 'core.ResearcherSkill', 'core.EntityTag', 'core.Researcher', 'auth.User', 'core.Department', 'core.Skill', 'core.Tag', 'core.FundingAgency']
 
 
 def preflight(records):

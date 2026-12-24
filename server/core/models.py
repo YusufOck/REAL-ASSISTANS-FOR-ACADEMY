@@ -399,6 +399,27 @@ class Notification(models.Model):
 
 
 
+class DirectMessage(models.Model):
+    sender = models.ForeignKey(Researcher, on_delete=models.CASCADE, related_name='direct_messages_sent')
+    recipient = models.ForeignKey(Researcher, on_delete=models.CASCADE, related_name='direct_messages_received')
+    body = models.CharField(max_length=4000)
+    client_id = models.UUIDField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'direct_message'
+        ordering = ['-id']
+        constraints = [
+            models.UniqueConstraint(fields=['sender', 'client_id'], name='dm_sender_client_unique'),
+            models.CheckConstraint(condition=~models.Q(sender=models.F('recipient')), name='dm_no_self_message'),
+        ]
+        indexes = [
+            models.Index(fields=['sender', 'recipient', '-id'], name='dm_pair_idx'),
+            models.Index(fields=['recipient', 'read_at'], name='dm_unread_idx'),
+        ]
+
+
 class AnalysisJob(models.Model):
     researcher = models.ForeignKey(Researcher, null=True, blank=True, on_delete=models.CASCADE)
     project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.CASCADE)
