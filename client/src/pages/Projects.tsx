@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import CreateProjectModal from "@/components/ui/CreateProjectModal"
 import ProjectDetailModal from "@/components/ui/ProjectDetailModal"
 import { api } from "@/lib/api"
+import { startPolling } from "@/lib/polling"
 
 export default function Projects() {
   const [projects, setProjects] = useState<ProjectRecord[]>([])
@@ -18,27 +19,31 @@ export default function Projects() {
 
   const navigate = useNavigate()
   const requestSequence = useRef(0);
+  const activeRequests = useRef(0);
 
   // 🚀 MÜHÜR: Layout'tan gelen mobil menü kontrolü
   const { setIsMobileMenuOpen } = useOutletContext<{ setIsMobileMenuOpen: (v: boolean) => void }>();
 
   // 🛡️ MANTIK KORUNDU: Fetch Projects
-  const fetchProjects = useCallback(async (quiet = false) => {
+  const fetchProjects = useCallback(async (quiet = false, signal?: AbortSignal) => {
     const sequence = ++requestSequence.current;
+    activeRequests.current++;
     if (!quiet) setLoading(true);
 
     try {
-      const res = await api.get(`/projects/?page=${page}`);
+      const res = await api.get(`/projects/?page=${page}`, { signal });
       if (sequence !== requestSequence.current) return;
       setProjects(res.data.results || []);
       setSelectedProject(current => current ? res.data.results.find((project: ProjectRecord) => project.project_id === current.project_id) || current : null);
       setTotalPages(Math.max(1, Math.ceil(res.data.count / 10)));
       setError('');
     } catch (err) {
+      if (signal?.aborted) return;
       console.error("Projects could not be loaded to the station:", err)
       setError('Projects could not be loaded. Please retry.')
     } finally {
-      if (sequence === requestSequence.current) setLoading(false);
+      activeRequests.current--;
+      if (!signal?.aborted && sequence === requestSequence.current) setLoading(false);
     }
   }, [page])
 
@@ -48,8 +53,9 @@ export default function Projects() {
 
   useEffect(() => {
     if (!projects.some(project => project.analysis_status === 'pending' || project.analysis_status === 'processing')) return;
-    const timer = window.setInterval(() => { void fetchProjects(true); }, 3000);
-    return () => window.clearInterval(timer);
+    return startPolling(async signal => {
+      if (activeRequests.current === 0) await fetchProjects(true, signal);
+    }, 1000, false);
   }, [projects, fetchProjects]);
 
   return (

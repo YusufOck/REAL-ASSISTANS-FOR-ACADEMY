@@ -55,6 +55,7 @@ const path = require('node:path');
       const nav = performance.getEntriesByType('navigation')[0];
       return {document_ttfb_ms: Math.round(nav.responseStart - nav.requestStart), dom_content_loaded_ms: Math.round(nav.domContentLoadedEventEnd), first_contentful_paint_ms: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime || 0)};
     });
+    report.frontend_entry = await page.locator('script[type=module]').first().getAttribute('src');
     save();
     stage = 'login';
     await page.goto(ui + '/login', {waitUntil: 'domcontentloaded'});

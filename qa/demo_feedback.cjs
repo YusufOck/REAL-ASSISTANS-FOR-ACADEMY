@@ -48,6 +48,8 @@ const assert = require('node:assert/strict');
     assert.equal(meReads,0,'Known feed identity avoids a redundant full profile read');
     await page.getByText('Analyzing project requirements',{exact:true}).waitFor();
     assert.equal(suggestions,0,'No recommendations are requested before real readiness');
+    await page.waitForTimeout(1400);
+    assert.equal(listReads,2,'Analysis polling must not overlap the held background list request');
     project.analysis_status='completed';
     assert.ok(releaseList,'Background list request is held'); releaseList();
     await page.getByText('Demo Emma Carter',{exact:true}).waitFor();
