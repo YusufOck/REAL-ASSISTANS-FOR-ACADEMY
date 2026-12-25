@@ -22,6 +22,8 @@ Website: **https://www.reserchos.com.tr**
 
 An external AI provider or sleeping free service can still respond slowly. If an analysis fails, show the error honestly and continue with the already prepared profiles and messaging. Recorded rehearsal screenshots can be shown as recorded evidence, not described as a live result.
 
+Live timing checks observed **8–13 seconds from creating a project to seeing genuine AI recommendations**, and about **2.5 seconds to open recommendations for an already analyzed project**. Explain the research question during that short analysis interval. If the presentation must have no live analysis wait, create the project a few minutes beforehand and clearly introduce it as a prepared example. Do not claim that a prepared result was generated live. Full measurements are in [DEMO_LATENCY_REPORT.md](../qa/DEMO_LATENCY_REPORT.md).
+
 ## 1. Introduce the problem — 30 seconds
 
 “Researchers need to find collaborators whose skills match a project and manage the invitation process. I will describe a project, inspect an AI-recommended researcher, discuss the research, and build a team after the invitation is accepted.”

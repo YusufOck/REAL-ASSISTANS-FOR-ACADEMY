@@ -54,3 +54,15 @@ node qa/presentation_workflow.cjs /private/presentation-accounts.json demo/sunum
 ```
 
 Aynı Linux/Playwright/Chromium ve güvenilir HTTPS CA ön koşulları geçerlidir; sertifika doğrulamasını kapatmayın. İlk prova ve yeni hesap doğrulaması sırayla çalıştırılır. Sonrasında iki hesabın proje/bildirim sayısının sıfır olduğunu salt okunur kontrol edin. Sunum parolalarını Git'e, test raporuna veya konsola yazmayın.
+
+## Sunumda görünen gerçek bekleme süreleri
+
+[DEMO_LATENCY_REPORT.md](DEMO_LATENCY_REPORT.md), arayüzün ilk açılışını, bölümleri, giriş sonrası dashboard verisini, dizin/proje listesini ve oluştur düğmesinden gerçek AI önerisinin ekranda görünmesine kadar geçen süreyi ayrı gösterir. Eski 1.9 sn AI durum gözlemi toplam oluşturma süresi değildir. Son gözlemlerde gerçek yeni öneri 8–13 sn, zaten analiz edilmiş proje önerisini açmak yaklaşık 2.5 sn sürdü; sabit üst süre garantisi değildir.
+
+`demo_latency.cjs` yalnız mevcut kontrollü legacy lead hesabında tek geçici proje oluşturur; profilleri/davetleri/mesajları değiştirmez. Gerçek AI embedding sonucunu doğrular ve yalnız kendi projesini temizler. İki koşuyu aynı anda başlatmayın.
+
+```sh
+node qa/demo_latency.cjs /private/legacy-accounts.json /private/demo-timing --allow-live-writes
+```
+
+Yerel production preview `127.0.0.1:4173` üzerinde `node qa/demo_feedback.cjs` tüm API'leri fixture ile karşılar. Yavaş liste yanıtında kaydedilmiş kartın görünmesini, kontrol isteklerinin üst üste binmemesini, açık panelin pending→completed güncellenmesini, AI hata mesajını, kimlik fallback'ini ve read-only kontrollerini doğrular. Bu fixture sonucu canlı AI gecikme ölçümü olarak sunulmaz.

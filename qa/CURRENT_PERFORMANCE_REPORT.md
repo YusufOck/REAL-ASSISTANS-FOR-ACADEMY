@@ -2,6 +2,8 @@
 
 These are new measurements of the deployed ASGI/WebSocket version **`b9ae49581f0f3e6968eac265bf08f049fd8541a3`**, not a reuse of the earlier WSGI results. The live dataset contained **7 researchers and 2 projects**. Profile changes and AI jobs for the English presentation were started only after both load runs finished.
 
+Later user-visible page/AI timing checks and the subsequent UI/dashboard-read improvements are recorded in [DEMO_LATENCY_REPORT.md](DEMO_LATENCY_REPORT.md). The load figures below remain measurements of the version named above.
+
 ## Read-only HTTP load
 
 The test issued **84 GET requests with zero errors**. Starts were capped at four requests per second; a failed/slow stage would stop higher concurrency.
