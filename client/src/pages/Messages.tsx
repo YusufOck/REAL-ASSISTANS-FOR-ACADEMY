@@ -4,8 +4,9 @@ import { Menu, Send, MessageSquare } from 'lucide-react'
 import { api, errorDetail, type Page } from '@/lib/api'
 import { startPolling } from '@/lib/polling'
 import type { CommunicationsContext, DirectMessage, MessageThread } from '@/lib/communications'
+import { LIVE_EVENT, type LiveEvent } from '@/lib/realtime'
 
-function Conversation({ peer, refreshFeed }: { peer: number; refreshFeed: () => void }) {
+function Conversation({ peer, refreshFeed, realtimeConnected }: { peer: number; refreshFeed: () => void; realtimeConnected: boolean }) {
   const [name, setName] = useState('Researcher')
   const [messages, setMessages] = useState<DirectMessage[]>([])
   const [next, setNext] = useState<string | null>(null)
@@ -29,8 +30,8 @@ function Conversation({ peer, refreshFeed }: { peer: number; refreshFeed: () => 
       if (signal.aborted) return
       setMessages(current => mergeMessages(current, data.results))
       if (first) setNext(data.next)
-      lastSeen.current = Math.max(lastSeen.current, ...data.results.map(m => m.id))
       setSyncError(false)
+      setLoading(false)
       setPeerReadThrough(data.read_through)
       if (initialScroll.current || (following && data.results.length > 0)) { initialScroll.current = false; setTimeout(() => bottom.current?.scrollIntoView(), 0) }
       // Only acknowledge the incoming messages actually fetched while this tab is visible.
@@ -41,6 +42,8 @@ function Conversation({ peer, refreshFeed }: { peer: number; refreshFeed: () => 
         readThrough.current = through
         refreshFeed()
       }
+      // Advance only after acknowledgement succeeds, so a failed read retries safely.
+      lastSeen.current = Math.max(lastSeen.current, ...data.results.map(m => m.id))
     } catch (e) {
       if (!signal.aborted) setSyncError(true)
       throw e
@@ -51,9 +54,29 @@ function Conversation({ peer, refreshFeed }: { peer: number; refreshFeed: () => 
     void api.get(`/researchers/${peer}/`, { signal: controller.signal, timeout: 15000 })
       .then(({ data }) => setName(data.full_name))
       .catch(() => { /* Keep history and a useful generic title if the profile is unavailable. */ })
-    const stop = startPolling(load, 5000)
+    const stop = startPolling(load, realtimeConnected ? 60000 : 5000)
     return () => { controller.abort(); stop() }
-  }, [peer, load])
+  }, [peer, load, realtimeConnected])
+  useEffect(() => {
+    const receive = (raw: Event) => {
+      const event = (raw as CustomEvent<LiveEvent>).detail
+      if (event.type === 'message.created' && event.message) {
+        const m = event.message
+        if (m.sender_id !== peer && m.recipient_id !== peer) return
+        setMessages(current => mergeMessages(current, [m]))
+        setTimeout(() => bottom.current?.scrollIntoView(), 0)
+        if (m.sender_id === peer && document.visibilityState !== 'hidden') {
+          void api.post('/messages/read/', { peer_id: peer, through_id: m.id }, { timeout: 15000 })
+            .then(() => { readThrough.current = Math.max(readThrough.current, m.id); refreshFeed() })
+            .catch(() => { /* The next HTTP reconciliation retries unread state. */ })
+        }
+      } else if (event.type === 'messages.read' && event.reader_id === peer && typeof event.through_id === 'number') {
+        setPeerReadThrough(current => Math.max(current, event.through_id || 0))
+      }
+    }
+    window.addEventListener(LIVE_EVENT, receive)
+    return () => window.removeEventListener(LIVE_EVENT, receive)
+  }, [peer, refreshFeed])
   async function send(event: FormEvent) {
     event.preventDefault()
     const body = draft.trim()
@@ -109,7 +132,7 @@ export default function Messages() {
   const [params, setParams] = useSearchParams()
   const peer = Number(params.get('peer'))
   const validPeer = Number.isSafeInteger(peer) && peer > 0
-  const { setIsMobileMenuOpen, refreshFeed, feed } = useOutletContext<CommunicationsContext & { setIsMobileMenuOpen: (v: boolean) => void }>()
+  const { setIsMobileMenuOpen, refreshFeed, feed, realtimeConnected } = useOutletContext<CommunicationsContext & { setIsMobileMenuOpen: (v: boolean) => void }>()
   const [threads, setThreads] = useState<MessageThread[]>([])
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -123,7 +146,18 @@ export default function Messages() {
   useEffect(() => startPolling(async signal => {
     try { await fetchThreads(signal) }
     catch (e) { if (!signal.aborted) setError(errorDetail(e, 'Conversations could not be synchronized. Retrying…')); throw e }
-  }, 8000), [fetchThreads, feed?.message_unread_count])
+  }, realtimeConnected ? 60000 : 8000), [fetchThreads, feed?.message_unread_count, realtimeConnected])
+  useEffect(() => {
+    const receive = (raw: Event) => {
+      const event = (raw as CustomEvent<LiveEvent>).detail
+      if (event.type === 'message.created' && event.message) {
+        // A lightweight refresh keeps thread ordering and unread counts authoritative.
+        void fetchThreads(new AbortController().signal).catch(() => {})
+      }
+    }
+    window.addEventListener(LIVE_EVENT, receive)
+    return () => window.removeEventListener(LIVE_EVENT, receive)
+  }, [fetchThreads])
   async function olderThreads() {
     if (!next) return
     try {
@@ -133,7 +167,7 @@ export default function Messages() {
     } catch (e) { setError(errorDetail(e, 'More conversations could not be loaded.')) }
   }
   return <div className="flex-1 min-h-0 flex flex-col p-3 md:p-6 gap-4">
-    <header className="flex gap-3 items-center"><button aria-label="Open menu" className="md:hidden" onClick={() => setIsMobileMenuOpen(true)}><Menu /></button><MessageSquare className="text-indigo-300" /><h1 className="text-xl font-bold">Messages</h1><Link to="/users" className="ml-auto text-sm text-indigo-300">Find a researcher</Link></header>
+    <header className="flex gap-3 items-center"><button aria-label="Open menu" className="md:hidden" onClick={() => setIsMobileMenuOpen(true)}><Menu /></button><MessageSquare className="text-indigo-300" /><h1 className="text-xl font-bold">Messages</h1><span role="status" aria-label="Connection status" className="text-xs text-emerald-300">{realtimeConnected ? 'Live' : 'Updates active'}</span><Link to="/users" className="ml-auto text-sm text-indigo-300">Find a researcher</Link></header>
     {error && <p role="status" className="text-amber-300 text-sm">{error}</p>}
     <div className="flex-1 min-h-0 flex gap-4">
       <aside aria-label="Conversations" className={`${validPeer ? 'hidden md:block' : 'block'} w-full md:w-72 shrink-0 overflow-y-auto space-y-2`}>
@@ -141,7 +175,7 @@ export default function Messages() {
         {threads.map(t => <button key={t.peer_id} onClick={() => setParams({ peer: String(t.peer_id) })} className={`w-full text-left p-3 rounded-xl border ${peer === t.peer_id ? 'border-indigo-400 bg-indigo-500/10' : 'border-white/10 bg-white/5'}`}><span className="font-bold text-sm">{t.full_name}</span>{t.unread_count > 0 && <span className="ml-2 text-xs text-indigo-300">{t.unread_count} unread</span>}<p className="text-xs text-slate-400 line-clamp-2 break-all mt-1">{t.last_message}</p></button>)}
         {next && <button onClick={olderThreads} className="text-sm text-indigo-300 p-3">More conversations</button>}
       </aside>
-      {validPeer ? <div className="flex-1 min-w-0 flex flex-col gap-2"><button className="md:hidden text-left text-sm text-indigo-300" onClick={() => setParams({})}>Back to conversations</button><Conversation key={peer} peer={peer} refreshFeed={refreshFeed} /></div> : <p className="hidden md:grid flex-1 place-content-center text-slate-500">Select a conversation or find a researcher.</p>}
+      {validPeer ? <div className="flex-1 min-w-0 flex flex-col gap-2"><button className="md:hidden text-left text-sm text-indigo-300" onClick={() => setParams({})}>Back to conversations</button><Conversation key={peer} peer={peer} refreshFeed={refreshFeed} realtimeConnected={realtimeConnected} /></div> : <p className="hidden md:grid flex-1 place-content-center text-slate-500">Select a conversation or find a researcher.</p>}
     </div>
   </div>
 }

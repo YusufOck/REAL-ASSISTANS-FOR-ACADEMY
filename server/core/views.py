@@ -392,6 +392,8 @@ class ResearcherViewSet(viewsets.ModelViewSet):
 
                 # 4. Cleanup: Mark receiver's notification as "Read"
                 Notification.objects.filter(recipient=request.user.researcher, request_id=r.request_id).update(is_read=True)
+                from .realtime import after_commit
+                after_commit([r.receiver_id], {'type': 'notifications.changed'})
 
             return Response({"status": d['status']})
         except CollaborationRequest.DoesNotExist:

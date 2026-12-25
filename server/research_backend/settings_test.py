@@ -17,6 +17,8 @@ DATABASES = {
 # os.environ["AI_AVAILABLE"] = "false"
 
 SECRET_KEY = 'test-suite-only-not-for-deployment'
+REALTIME_ENABLED = False
+CHANNEL_LAYERS = {}
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 # Admin template tests must not depend on a pre-existing collectstatic manifest.
 STORAGES = {

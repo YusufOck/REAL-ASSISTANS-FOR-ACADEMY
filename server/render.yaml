@@ -24,3 +24,5 @@ services:
         value: "2"
       - key: WEB_THREADS
         value: "4"
+      - key: REDIS_URL
+        sync: false

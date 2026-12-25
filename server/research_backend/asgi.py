@@ -14,3 +14,17 @@ from django.core.asgi import get_asgi_application
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'research_backend.settings')
 
 application = get_asgi_application()
+
+from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.security.websocket import OriginValidator
+from django.conf import settings
+from django.urls import path
+from core.consumers import CommunicationsConsumer
+
+application = ProtocolTypeRouter({
+    'http': application,
+    'websocket': OriginValidator(
+        URLRouter([path('ws/communications/', CommunicationsConsumer.as_asgi())]),
+        settings.CORS_ALLOWED_ORIGINS,
+    ),
+})

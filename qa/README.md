@@ -26,6 +26,8 @@ Canlı yük testi yalnız okuma uçlarında 1→2→4→8 istemci sınırı ve e
 
 ## Özel sohbet ve arka plan bildirimleri
 
+WebSocket geçişinin güncel kanıtı [WEBSOCKET_REPORT.md](WEBSOCKET_REPORT.md) dosyasındadır. `messaging_browser.cjs` koşucusuna `--require-websocket` eklemek iki gerçek bağlantıyı ve message.created frame'lerini zorunlu kılar; HTTP geçmiş okumaları engelliyken iletimi doğrular. Yerelde ek olarak bağlantı kopması/yeniden kimlik doğrulama ve WebSocket kesintisinde HTTP fallback test edilir. Üretim yalnız ortak Redis katmanıyla kullanılır; InMemory katmanı sadece izole birim testlerindedir.
+
 `messaging_browser.cjs`, iki eski kontrollü demo hesapla görünür sayfada davet/kabul bildirimlerinin otomatik gelişini, özel mesajlaşmayı, okunma bilgisini, taslağın korunmasını, HTML'in metin olarak gösterilmesini, mobil görünümü ve kalıcı geçmişi doğrular. Yerelde sunucu mesajı kaydettikten sonra yanıtın kaybolması da enjekte edilir; tekrar gönderim aynı UUID ile tek mesaj oluşturmalıdır. Canlıya hata enjekte edilmez. Bu koşucu chat prova mesajlarını iki kontrollü hesabın geçmişinde bilerek bırakır; kendi oluşturduğu proje ve bildirimleri temizler. Sunum hesapları 6/7 kullanılmaz.
 
 ```sh

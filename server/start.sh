@@ -8,11 +8,10 @@ python manage.py migrate --check --noinput
 python manage.py check_recovery_schema
 python manage.py check
 
-gunicorn research_backend.wsgi:application \
+gunicorn research_backend.asgi:application \
   --bind "0.0.0.0:${PORT:-10000}" \
   --workers "${WEB_CONCURRENCY:-2}" \
-  --worker-class gthread \
-  --threads "${WEB_THREADS:-4}" \
+  --worker-class core.asgi_worker.RealtimeWorker \
   --timeout 60 &
 api_pid=$!
 python manage.py process_analysis_jobs &

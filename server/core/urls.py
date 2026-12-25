@@ -3,6 +3,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .messaging import DirectMessageViewSet
+from .realtime import RealtimeStatusView
 
 # 1. JWT Token View'larını Çağırıyoruz (Giriş işlemleri için ŞART)
 from rest_framework_simplejwt.views import (
@@ -49,6 +50,7 @@ router.register(r'dashboard', DashboardViewSet, basename='dashboard')
 
 # 4. URL Yolları
 urlpatterns = [
+    path('realtime/', RealtimeStatusView.as_view(), name='realtime-status'),
     # --- AUTH (KİMLİK DOĞRULAMA) ---
     path('register/', RegisterView.as_view(), name='register'),
 

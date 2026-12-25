@@ -112,6 +112,21 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'research_backend.wsgi.application'
+ASGI_APPLICATION = 'research_backend.asgi.application'
+
+# Redis is shared by all ASGI workers. Without it, the tested HTTP polling stays usable.
+REDIS_URL = os.getenv('REDIS_URL', '')
+REALTIME_ENABLED = bool(REDIS_URL) and os.getenv('REALTIME_ENABLED', 'true').lower() == 'true'
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [{'address': REDIS_URL, 'max_connections': 8, 'socket_connect_timeout': 2, 'socket_timeout': 10}],
+            'capacity': 100, 'expiry': 30, 'group_expiry': 360,
+            'prefix': 'researchos:' + (os.getenv('DATABASE_SCHEMA') or 'public'),
+        },
+    }
+} if REALTIME_ENABLED else {}
 
 # 🚀 MÜHÜR: Veritabanı Ayarı (Hassas Veri Gizlendi)
 # Supabase şifren artık kodun içinde değil, sadece .env içinde güvende.

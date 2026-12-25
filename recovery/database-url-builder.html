@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>ResearchOS — Veritabanı bağlantısı</title>
+<style>
+body{background:#0b1020;color:#e5e7eb;font:16px/1.6 system-ui;margin:0;padding:24px}main{max-width:680px;margin:32px auto;background:#151d32;padding:28px;border-radius:20px}h1{font-size:24px;margin-top:0}label{display:block;font-weight:650;margin-top:20px}input,textarea,button{box-sizing:border-box;font:inherit;width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid #495675;background:#0b1020;color:#fff}button{background:#5144c9;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:default}textarea{min-height:110px;overflow-wrap:anywhere;resize:vertical}small{color:#c7cddd}.status{color:#a7f3d0}code{color:#c4b5fd}a{color:#a5b4fc}
+</style>
+<main>
+<h1>ResearchOS veritabanı bağlantısını oluştur</h1>
+<p>Bu dosya parolanı sunucuya göndermez veya kaydetmez. Bağlantıyı yalnız bu sayfada oluşturur. Sonucu sadece Render/Codex ortam ayarlarına yapıştır; sohbete veya ekran görüntüsüne koyma.</p>
+<p>Önce Supabase'de doğru <strong>Database password</strong> değerini edin. Bilmiyorsan <a href="https://supabase.com/dashboard/project/htjsmgqxsiajzxpqesdk/settings/database" target="_blank" rel="noreferrer">veritabanı ayarlarından</a> sıfırlayabilirsin. Veriler silinmez; yeni parolayı kullanan bağlantıları güncellemen gerekir.</p>
+<label for="password">Supabase veritabanı parolası</label>
+<input id="password" type="password" autocomplete="off" spellcheck="false" placeholder="Parolayı yalnız buraya yaz">
+<small>Sunucu: aws-1-ap-south-1.pooler.supabase.com · 5432 · postgres<br>Kullanıcı: postgres.htjsmgqxsiajzxpqesdk</small>
+<label for="connection">DATABASE_URL değeri</label>
+<textarea id="connection" readonly spellcheck="false" aria-label="Oluşturulan DATABASE_URL"></textarea>
+<button id="copy" type="button" disabled>Bağlantıyı kopyala</button>
+<button id="clear" type="button">Parolayı ve bağlantıyı temizle</button>
+<p id="status" class="status" role="status"></p>
+<p>Render → <strong>REAL-ASSISTANS-FOR-ACADEMY → Environment → Edit</strong>. Yalnız <code>DATABASE_URL</code> satırının değerini değiştir, ardından <strong>Save, rebuild and deploy</strong>. <code>REDIS_URL</code> ayrı satırda kalsın. Aynı yeni veritabanı bağlantısını Codex bulut ortamındaki <code>DATABASE_URL</code> alanına da ekle.</p>
+</main>
+<script>
+function buildDatabaseURL(password) {
+  return password ? 'postgresql://postgres.htjsmgqxsiajzxpqesdk:' + encodeURIComponent(password) + '@aws-1-ap-south-1.pooler.supabase.com:5432/postgres' : '';
+}
+const password=document.getElementById('password');
+const connection=document.getElementById('connection');
+const copy=document.getElementById('copy');
+const status=document.getElementById('status');
+password.addEventListener('input',()=>{connection.value=buildDatabaseURL(password.value);copy.disabled=!password.value;status.textContent='';});
+copy.addEventListener('click',async()=>{
+  try {await navigator.clipboard.writeText(connection.value);status.textContent='Kopyalandı. Yalnız DATABASE_URL değerine yapıştır.';}
+  catch {connection.focus();connection.select();status.textContent='Bağlantı seçildi. Ctrl+C ile kopyala.';}
+});
+document.getElementById('clear').addEventListener('click',()=>{password.value='';connection.value='';copy.disabled=true;status.textContent='Bu sayfadaki bilgiler temizlendi. Panoya kopyalanan içerik ayrıca panonda kalabilir.';});
+</script>
+</html>

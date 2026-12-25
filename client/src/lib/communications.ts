@@ -5,6 +5,7 @@ export interface NotificationFeed {
   message_unread_count: number;
 }
 export interface CommunicationsContext {
+  realtimeConnected: boolean;
   feed: NotificationFeed | null;
   refreshFeed: () => void;
 }

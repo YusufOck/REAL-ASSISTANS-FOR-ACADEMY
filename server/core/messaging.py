@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.throttling import UserRateThrottle
 from .models import DirectMessage, Researcher
+from .realtime import after_commit
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -128,4 +129,8 @@ class DirectMessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         updated = DirectMessage.objects.filter(
             sender_id=data['peer_id'], recipient=me, id__lte=data['through_id'], read_at__isnull=True,
         ).update(read_at=timezone.now())
+        if updated:
+            after_commit([data['peer_id'], me.pk], {
+                'type': 'messages.read', 'reader_id': me.pk, 'through_id': data['through_id'],
+            })
         return Response({'updated': updated})
