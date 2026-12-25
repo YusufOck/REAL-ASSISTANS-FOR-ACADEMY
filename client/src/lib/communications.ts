@@ -1,5 +1,6 @@
 import type { Notice } from '@/types';
 export interface NotificationFeed {
+  researcher_id?: number;
   notifications: Notice[];
   unread_count: number;
   message_unread_count: number;

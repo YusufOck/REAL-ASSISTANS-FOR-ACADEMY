@@ -21,7 +21,7 @@ export default function Login() {
       localStorage.setItem("accessToken", response.access)
       localStorage.setItem("refreshToken", response.refresh)
       toast.success("Access Approved!", { description: "You have been sealed into the system.", duration: 2000 })
-      setTimeout(() => navigate("/dashboard"), 1000)
+      navigate("/dashboard")
     } catch {
       toast.error("Login Failed", { description: "Authentication failed.", duration: 4000 })
     } finally { setIsLoading(false) }

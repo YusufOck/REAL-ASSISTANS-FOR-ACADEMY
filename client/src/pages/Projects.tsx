@@ -138,6 +138,9 @@ export default function Projects() {
                     <span className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/5 text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest">
                       {proj.phase || 'PLANNING'}
                     </span>
+                    {proj.analysis_status && <span role="status" className={`text-[9px] font-bold ${proj.analysis_status === 'completed' ? 'text-emerald-300' : proj.analysis_status === 'failed' ? 'text-rose-300' : 'text-amber-300'}`}>
+                      {proj.analysis_status === 'completed' ? 'AI matching ready' : proj.analysis_status === 'failed' ? 'AI analysis needs attention' : 'AI analysis in progress'}
+                    </span>}
                   </div>
                 </div>
               </div>
@@ -160,7 +163,14 @@ export default function Projects() {
       {/* Modals */}
       {showCreateModal && (
         <CreateProjectModal
-          onClose={() => { setShowCreateModal(false); fetchProjects(); }}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={project => {
+            setShowCreateModal(false);
+            setProjects(current => [project, ...current.filter(item => item.project_id !== project.project_id)].slice(0, 10));
+            setLoading(false);
+            if (page !== 1) setPage(1);
+            else void fetchProjects(true);
+          }}
         />
       )}
 

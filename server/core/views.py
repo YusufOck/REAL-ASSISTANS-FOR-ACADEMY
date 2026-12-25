@@ -663,6 +663,7 @@ class NotificationViewSet(viewsets.ModelViewSet):
         researcher = get_object_or_404(Researcher, user=request.user)
         serializer = ResearcherMeSerializer()
         return Response({
+            'researcher_id': researcher.pk,
             'notifications': serializer.get_notifications(researcher),
             'unread_count': researcher.notifications.filter(is_read=False).count(),
             'message_unread_count': DirectMessage.objects.filter(recipient=researcher, read_at__isnull=True).count(),

@@ -1,5 +1,12 @@
 # ResearchOS kurtarma kontrol noktası
 
+## Aktif görev — sunumda kullanıcıya görünen bekleme süreleri
+
+- Kullanıcı ilk arayüz açılışı, DB verileri ve gerçek AI sonuçları için hocanın önünde uzun beklemek istemiyor. Önceki 1.9 sn AI gözlemi oluştur düğmesinden başlamıyordu; tam uçtan uca süre diye sunma.
+- Yeni `qa/demo_latency.cjs` yalnız eski kontrollü ID 1 hesabında tek geçici proje oluşturur, gerçek AI sonuçlarını ve UI sürelerini ölçer, ardından yalnız kendi projesini temizler. Baseline `.academy/demo-latency-baseline/report.json`: fresh browser form 1.91 sn / bölümler 1.95 sn, login click→dashboard data 9.42 sn, create click→visible AI öneri 11.32 sn, hazır panel 2.49 sn. Geçici proje16 silindi204/404; 6/7 hesaplarına yazılmadı. Baseline directory/project route ölçümleri çok erken selector nedeniyle geçersiz; koşucu URL+API response bekleyecek şekilde düzeltildi, bu iki baseline sayıyı kullanma.
+- Şu an uncommitted iyileştirmeler: Login yapay1sn delay kaldırıldı; create yanıtı kartı anında ekler, liste sessiz güncellenir; feed additive `researcher_id` ile detail modal tam profili tekrar istemez (bilinmiyorsa fallback); AI pending açık İngilizce ilerleme mesajı ve kendiliğinden güncellenme, failed rolealert, skor yüzde yazımı düzeltildi. Backend feed testi9/9 geçti. Yeni `qa/demo_feedback.cjs` tümAPI fixture ile yerel previewde yavaş liste/pending→completed/failed/login delay testini yapacak.
+- Sıradaki iş: lint/test/build (ilk lint setState-in-effect buldu, fazla setLoading kaldırıldı), yerel fixture browser testleri, sonra commit/push main+recovery; Render/Vercel sürümünü doğrula. Canlı timing koşucusunu tekrar koş, gerçek AI sonuç/cleanup doğrula. Sonuçları raporla, English sunum rehberine gösterim öncesi pratik hazırlık ekle; azami süre/soğuk açılış garantisi verme. Render'ı zorla uyutma; ölçülen servis sıcaklığı bilinmiyor. Mevcut projeler1/2 ve sunum ID6/7 korunacak.
+
 ## Son tamamlanan görev — İngilizce sunum ve güncel performans doğrulaması
 
 - Kullanıcı güncel performans testlerini sordu ve hocası Türkçe bilmediği için demo kişilerinin her şeyinin İngilizce olmasını istedi. Eski sonuçları yeni WebSocket kapasite sonucu diye sunma.

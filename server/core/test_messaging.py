@@ -106,4 +106,5 @@ class MessagingTests(APITestCase):
         with patch('core.serializers.get_collaboration_suggestions', side_effect=AssertionError('Expensive suggestions must not run')):
             data = self.client.get('/api/notifications/feed/').data
         self.assertEqual(data['unread_count'], 1)
+        self.assertEqual(data['researcher_id'], self.a.pk)
         self.assertEqual([x['title'] for x in data['notifications']], ['Mine'])

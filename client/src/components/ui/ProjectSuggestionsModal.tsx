@@ -11,6 +11,7 @@ export default function ProjectSuggestionsModal({ project, onClose }: { project:
   const navigate = useNavigate()
 
   useEffect(() => {
+    if (project.analysis_status && project.analysis_status !== 'completed') return;
     const controller = new AbortController();
     api.get<Recommendation[]>(`/projects/${project.project_id}/suggestions/`, { signal: controller.signal })
       .then(({ data }) => { if (!controller.signal.aborted) { setSuggestions(data); setError(''); } })
@@ -53,7 +54,14 @@ export default function ProjectSuggestionsModal({ project, onClose }: { project:
           </div>
 
           <div className="space-y-3">
-            {project.analysis_status && project.analysis_status !== 'completed' ? <p role="status" className="text-amber-300">{project.analysis_status === 'failed' ? project.analysis_error || 'Project analysis failed. Previous data was preserved.' : 'Project analysis is not ready yet. Please check again shortly.'}</p> : error ? <p role="alert" className="text-amber-300">{error}</p> : loading ? (
+            {project.analysis_status && project.analysis_status !== 'completed' ? (
+              project.analysis_status === 'failed' ? <p role="alert" className="text-amber-300">{project.analysis_error || 'Project analysis failed. Previous data was preserved.'}</p> :
+              <div role="status" aria-live="polite" className="py-10 text-center space-y-3">
+                <Sparkles className="mx-auto h-6 w-6 animate-pulse text-indigo-400" />
+                <p className="text-sm font-bold text-indigo-200">Analyzing project requirements</p>
+                <p className="text-xs text-slate-400">You can keep this panel open. Matches appear automatically when the analysis is ready.</p>
+              </div>
+            ) : error ? <p role="alert" className="text-amber-300">{error}</p> : loading ? (
               <div className="py-16 md:py-20 flex flex-col items-center gap-3 opacity-50">
                 <Sparkles className="animate-spin text-indigo-500 w-6 h-6" />
                 <p className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">Algorithm Analyzing...</p>
@@ -65,7 +73,7 @@ export default function ProjectSuggestionsModal({ project, onClose }: { project:
                     <p className="font-black text-white text-xs md:text-sm tracking-tight truncate">{s.full_name}</p>
                     <div className="flex items-center gap-2">
                       <div className="px-2 py-0.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-[8px] md:text-[9px] font-black text-indigo-400 uppercase shrink-0">
-                        %{s.score || s.match_score} Match
+                        {s.score ?? s.match_score}% Match
                       </div>
                       <span className="text-[9px] md:text-[10px] text-slate-500 font-bold uppercase tracking-tighter truncate">
                         {s.department_name || "Engineering"}

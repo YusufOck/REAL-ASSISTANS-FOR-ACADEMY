@@ -3,8 +3,9 @@ import { useState } from "react"
 import { X, Sparkles, Zap, DollarSign, Loader2} from "lucide-react"
 import { api } from "@/lib/api"
 import { Button } from "./button"
+import type { ProjectRecord } from "@/types"
 
-export default function CreateProjectModal({ onClose }: { onClose: () => void }) {
+export default function CreateProjectModal({ onClose, onCreated }: { onClose: () => void; onCreated: (project: ProjectRecord) => void }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState({ title: "", summary: "", requirements: "", estimated_budget: "" })
@@ -15,8 +16,8 @@ export default function CreateProjectModal({ onClose }: { onClose: () => void })
     setLoading(true);
     setError('');
     try {
-      await api.post("/projects/", { ...form, title: form.title.trim(), estimated_budget: form.estimated_budget === '' ? null : form.estimated_budget });
-      onClose();
+      const { data } = await api.post<ProjectRecord>("/projects/", { ...form, title: form.title.trim(), estimated_budget: form.estimated_budget === '' ? null : form.estimated_budget });
+      onCreated(data);
     } catch (err: unknown) {
       setError(errorDetail(err, "Project creation failed. Please try again."));
     } finally {

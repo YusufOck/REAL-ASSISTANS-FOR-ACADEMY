@@ -5,10 +5,14 @@ import { useState, useEffect } from "react"
 import { X, Calendar, Wallet, UserPlus, Info, Building2, ShieldCheck, Loader2 } from "lucide-react"
 import ProjectSuggestionsModal from "./ProjectSuggestionsModal"
 import { api } from "@/lib/api"
+import { useOutletContext } from "react-router-dom"
+import type { CommunicationsContext } from "@/lib/communications"
 
 export default function ProjectDetailModal({ project, onClose, onUpdate }: { project: ProjectRecord; onClose: () => void; onUpdate: () => void }) {
   const [phase, setPhase] = useState(project.phase?.toUpperCase() || 'PLANNING')
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const { feed } = useOutletContext<CommunicationsContext>();
+  const knownResearcherId = feed?.researcher_id;
 
   const [myId, setMyId] = useState<number | null>(null)
   const [checkingAuth, setCheckingAuth] = useState(true)
@@ -19,20 +23,24 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
   const fundingList = project.funding || []
 
   useEffect(() => {
+    if (knownResearcherId != null) return;
+    const controller = new AbortController();
     const fetchMe = async () => {
       try {
-        const res = await api.get("/researchers/me/");
-        setMyId(res.data.researcher_id);
+        const res = await api.get("/researchers/me/", { signal: controller.signal });
+        if (!controller.signal.aborted) setMyId(res.data.researcher_id);
       } catch (err) {
         console.error("Auth check failed:", err);
       } finally {
-        setCheckingAuth(false);
+        if (!controller.signal.aborted) setCheckingAuth(false);
       }
     };
     fetchMe();
-  }, []);
+    return () => controller.abort();
+  }, [knownResearcherId]);
 
-  const isPI = myId === project.pi;
+  const authPending = knownResearcherId == null && checkingAuth;
+  const isPI = (knownResearcherId ?? myId) === project.pi;
 
   const removeMember = async (researcherId: number) => {
     setRemovingMember(researcherId);
@@ -68,7 +76,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
         <div className="p-5 md:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
           <div className="space-y-1 min-w-0 flex-1">
              <h3 className="text-xl md:text-2xl font-black text-white tracking-tight truncate">{project.title}</h3>
-             {!checkingAuth && !isPI && (
+             {!authPending && !isPI && (
                <div className="flex items-center gap-2 text-indigo-400 font-black text-[8px] md:text-[9px] uppercase tracking-widest opacity-70">
                  <ShieldCheck className="w-3 h-3 md:w-4 md:h-4" /> Restricted Access (Read-Only)
                </div>
@@ -134,7 +142,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
               {['PLANNING', 'ACTIVE', 'COMPLETED'].map(p => (
                 <button
                   key={p}
-                  disabled={!isPI || checkingAuth}
+                  disabled={!isPI || authPending}
                   onClick={() => updatePhase(p)}
                   className={`flex-1 min-w-[80px] py-2.5 md:py-3 rounded-xl md:rounded-[1.5rem] text-[8px] md:text-[10px] font-black uppercase transition-all ${
                     phase === p
@@ -146,7 +154,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
                 </button>
               ))}
             </div>
-            {!isPI && !checkingAuth && <p className="text-[7px] md:text-[8px] text-center font-bold text-slate-600 uppercase tracking-widest">Only PI can change system status</p>}
+            {!isPI && !authPending && <p className="text-[7px] md:text-[8px] text-center font-bold text-slate-600 uppercase tracking-widest">Only PI can change system status</p>}
           </div>
 
           {/* Project Crew Section */}
@@ -182,7 +190,7 @@ export default function ProjectDetailModal({ project, onClose, onUpdate }: { pro
 
           {/* ACTION BUTTON AREA */}
           <div className="pt-2">
-            {checkingAuth ? (
+            {authPending ? (
               <div className="w-full h-14 md:h-16 flex items-center justify-center opacity-40">
                   <Loader2 className="w-5 h-5 md:w-6 md:h-6 animate-spin text-indigo-500" />
               </div>
