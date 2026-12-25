@@ -15,7 +15,15 @@ HTTP mesaj API'si kalıcı kayıt, izin ve tekrar gönderim güvenliğini korur.
 
 ## Canlı durum
 
-**Henüz canlı WebSocket kabulü tamamlanmadı.** Mevcut Render deployment'ı, yeni WebSocket kodu yayımlanmadan önce Supabase `password authentication failed` hatasıyla durdu. Kullanıcı doğru bağlantıyı Render DATABASE_URL'ye kaydedip yeniden dağıtımı başlattığını bildirdi; HTTP sağlık kontrolü ve ardından WebSocket kabulü bekleniyor. Bu bölüm yalnız gerçek canlı kanıt geldikten sonra güncellenecek.
+**Canlı WebSocket kabulü tamamlandı: 13/13 başarılı.** Render sürümü **`b9ae49581f0f3e6968eac265bf08f049fd8541a3`**, `/health/` HTTP 200 ve `X-ResearchOS-Revision` ile doğrulandı. Vercel yeni arayüzü yayımladı; kimlik doğrulamalı `/api/realtime/` yanıtı `enabled=true`.
+
+İki bağımsız oturum gerçek WebSocket `ready` frame'i aldı. Kaydedilen mesaj alıcıya **message.created** frame'iyle ulaştı; HTTP geçmiş okumaları engellenirken cevap ekranda göründü. Davet/kabul bildirimi, okunmamış sayacı, kesin yeni mesaj satırında Read, taslak koruma, düz metin güvenliği, mobil görünüm ve kalıcı geçmiş geçti. Kopma/fallback hata enjeksiyonları yalnız yerelde yapıldı; canlı kabulde sadece test tarayıcısının HTTP geçmiş okumaları geçici engellendi.
+
+Bu canlı koşuda gönder düğmesinden alıcı frame'ine **2309 ms (~2.3 sn)** gözlendi. Ölçüm HTTP kayıt isteğini, veritabanı ve ağ süresini de içerir. WebSocket sabit 5 saniyelik yoklama beklemesini kaldırır; sıfır gecikme veya internet üzerinde milisaniye garantisi verilmez.
+
+Önceki Render arızasının nedeni Supabase parola doğrulamasıydı. Kullanıcı doğru Database password ile DATABASE_URL'yi güncelledi; önce eski sürümde, sonra yeni ASGI sürümünde sağlık kontrolü başarılı oldu. Bağlantı şifrelemesi gevşetilmedi, veri veya migration geçmişi sıfırlanmadı. Kullanıcının Render Redis ayarı da canlıda doğrulandı.
+
+Son kontrolde **7 araştırmacı/2 mevcut proje**, projeler **1/2 korunmuş**; QA projesi **14** ve iki bildirimi HTTP 204 ile temizlenmiş. Sunum hesapları **6/7**, completed analizleriyle **0 proje, 0 bildirim, 0 sohbet ve 0 okunmamış** durumda. Eski iki kontrollü demo hesapta bu koşunun üç sohbet mesajı bilerek bırakıldı.
 
 ## Ayarlar ve maliyet
 
@@ -25,4 +33,4 @@ Kullanıcının Render ekranında **$0/month Free, 25 MB, 50 bağlantı** Key Va
 
 Parola hatası için `recovery/database-url-builder.html` ağ isteği yapmayan, özel karakterleri kodlayan bir yardımcıdır. Parola/log/bağlantı değerleri raporlara veya Git'e yazılmaz. Supabase şifre değişiminde Render ve gerekiyorsa Codex DATABASE_URL değerleri güncellenir; JWT kullanıcı giriş parolaları bununla değişmez.
 
-Kanıtlar Git dışında `/workspace/.academy/` altında: `websocket-full-postgres.log`, `websocket-full-sqlite-resume.log`, `websocket-frontend-tests-final.log`, `websocket-local-browser-verified/report.json`, `websocket-production-blocker.json`. Sunum hesapları 6/7 ve mevcut projeler 1/2 canlı testlerde korunacaktır.
+Kanıtlar Git dışında `/workspace/.academy/` altında: `websocket-full-postgres.log`, `websocket-full-sqlite-resume.log`, `websocket-frontend-tests-final.log`, `websocket-local-browser-verified/report.json`, `websocket-production-blocker.json`, `websocket-release-readiness.json`, `websocket-live-capability.json`, `websocket-live-browser/report.json`, `websocket-postflight.json`.

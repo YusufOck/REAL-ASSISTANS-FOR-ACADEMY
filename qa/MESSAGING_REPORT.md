@@ -1,5 +1,7 @@
 # Özel sohbet ve otomatik bildirim — 24 Aralık 2026
 
+**25 Aralık güncellemesi:** Aşağıdaki ilk sürüm doğrulamasından sonra WebSocket eklendi ve canlıda doğrulandı. Güncel durum, gecikme ölçümü ve kapsam [WEBSOCKET_REPORT.md](WEBSOCKET_REPORT.md) içinde; aşağıdaki 5/8 saniyelik kontrol güncel sürümde yedek yöntemdir.
+
 Profildeki **Message** düğmesi ve yan menüdeki **Messages**, projeden bağımsız iki kişilik özel sohbeti açar. Yeni mesajlar görünür sohbette 5 saniyede, bildirimler/okunmamış sayaçlar 8 saniyede bir kontrol edilir. Sekmeye geri dönmek de kontrolü tetikler; sayfayı yenilemek gerekmez. Gizli veya offline sekmede ağ kontrolü durur, hatalarda aralık 60 saniyeye kadar artar. Bu sürüm WebSocket veya tarayıcı kapalıyken push bildirimi kullanmaz.
 
 Mesajı yalnız gönderen ve alıcı kendi konuşmalarında okuyabilir; staff olmak başka kişilerin sohbetini açmaz. Gönderen kimliği sunucudan atanır, mesajlar düz metin olarak gösterilir ve 4000 karakter sınırı vardır. Gönderimde kullanıcı başına 30/dakika DRF uygulama kısıtı kullanılır; mevcut yerel bellek cache'i nedeniyle bu çok süreçli dağıtımda katı bir global kota garantisi değildir. Aynı UUID ile aynı gönderimin tekrarı tek mesaj döndürür; farklı içerikle aynı UUID 409 verir. Okundu işareti yalnız alıcının kendi çiftinde gördüğü son gelen kimliğe kadar ilerler. Yeni mesajlar kimliğe göre artımlı alınır; eski mesajlar ayrı geçmiş sorgusuyla yüklenir. Okunma bilgisi, yeni mesaj gelmese de güncellenir.

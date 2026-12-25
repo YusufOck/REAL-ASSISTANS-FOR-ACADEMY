@@ -7,6 +7,7 @@ Amaç: bir araştırma projesi için uygun çalışma arkadaşını bulmak, prof
 ## Sunumdan önce
 
 - Normal Chrome penceresinde **Sunum Deniz Yılmaz**, gizli pencerede **Sunum Ece Kaya** hesabını aç. İki normal sekme aynı oturumu paylaşır; iki ayrı pencere türü kullan.
+- Yeni sürümü almak için sunumdan önce siteyi bir kez yenile. **Messages** başlığındaki **Live**, özel mesaj bağlantısının kurulduğunu gösterir; açılışta birkaç saniye sürebilir.
 - Giriş bilgileri, bu çalışma ortamındaki özel **`/workspace/.academy/SUNUM_HESAPLARI.md`** dosyasındadır. Parolalar bu depoda tutulmaz. Dosyayı kendine kaydet; hocaya ekran paylaşırken kapat.
 - Deniz proje yürütücüsü olacak; Ece veri analizi ve makine öğrenmesi araştırmacısı. İkisi de normal kullanıcıdır; proje oluşturmak için yönetici hesabı gerekmiyor.
 - İki profilin biyografisi ve gerçek AI analizi hazırlanmıştır. Sunuma proje, davet veya üyelik işlemi yapılmamış temiz başlangıçla girilir.
@@ -74,7 +75,7 @@ Merhaba Ece, Python ve makine öğrenmesi deneyimin akıllı sera projemizle uyu
 
 ## 6. Ece olarak daveti cevapla — 1 dakika
 
-Gizli penceredeki Ece hesabına geç: https://www.reserchos.com.tr/dashboard . Sağ üstteki **bildirim zilini** aç. Akıllı Sera projesinin davetine tıkla. Sayfayı yenilemen gerekmez; görünür pencerede bildirimler yaklaşık **8 saniyede bir** güncellenir, pencereye dönünce de kontrol edilir.
+Gizli penceredeki Ece hesabına geç: https://www.reserchos.com.tr/dashboard . Sağ üstteki **bildirim zilini** aç. Akıllı Sera projesinin davetine tıkla. Sayfayı yenilemen gerekmez; açık WebSocket bağlantısı bildirimi otomatik getirir. Pencereye geri dönünce bağlantı ve durum yeniden kontrol edilir. Bağlantı kesilirse 8 saniyelik yedek kontrol devreye girer.
 
 **Researcher Review** ekranında Deniz'in mesajını göster. Cevap kutusuna şunu yaz:
 
@@ -106,8 +107,8 @@ Yeni hesaba giriş yaptıktan sonra **Settings / Profile** bölümünden unvan v
 
 ## Sunumda açıkça belirtilmesi gereken sınırlar
 
-- **Messages** ekranı projeden bağımsız özel sohbet sunar; davet mesajı ve kabul/ret cevabı ayrıca korunur. Açık sohbette yeni mesajlar yaklaşık **5 saniyede bir** alınır.
-- Bildirimler ve okunmamış mesaj sayacı görünür pencerede yaklaşık **8 saniyede bir** güncellenir. Sekme gizliyken veya bağlantı yokken kontrol durur; geri dönünce devam eder. Bu sürüm WebSocket veya tarayıcı kapalıyken push bildirimi kullanmaz.
+- **Messages** ekranı projeden bağımsız özel sohbet sunar; davet mesajı ve kabul/ret cevabı ayrıca korunur. **Live** bağlantısında yeni mesajlar WebSocket üzerinden gelir. Ağ ve veritabanı gecikmesi olabilir; canlı provada yaklaşık 2.3 saniye ölçüldü.
+- Bağlantı kesilirse mesajlar için 5, bildirimler için 8 saniyelik yedek kontrol kullanılır. Sekme gizliyken veya offline iken bağlantı durur, geri dönünce yeniden kurulur. Tarayıcı tamamen kapalıyken push bildirimi yoktur. WebSocket bağlıyken de 60 saniyelik durum uzlaştırması korunur.
 - Yeni proje ve profil analizleri dış AI servisine bağlıdır. Hazır profiller bu beklemeyi azaltır; yeni proje analizi için kısa süre gerekebilir.
 - Bölüm listesi şu anda iki demo bölümünden oluşur; tam üniversite bölüm kataloğu değildir.
 
