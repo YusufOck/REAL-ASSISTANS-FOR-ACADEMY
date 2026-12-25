@@ -76,7 +76,7 @@ const path = require('node:path');
     await page.waitForURL('**/users');
     assert.equal((await directoryResponse).status(), 200);
     await page.getByRole('heading', {name: 'System Directory'}).waitFor();
-    await page.getByText('Demo Emma Carter', {exact: true}).waitFor();
+    await page.getByRole('table').getByText('Demo Emma Carter', {exact: true}).waitFor();
     report.timings.directory_click_to_rows_seconds = seconds(start);
     stage = 'projects';
     start = performance.now();

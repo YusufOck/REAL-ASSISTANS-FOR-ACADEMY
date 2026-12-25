@@ -164,35 +164,21 @@ class ResearcherViewSet(viewsets.ModelViewSet):
 
 
     @action(detail=False, methods=['get', 'patch'], url_path='me')
-    @transaction.atomic
     def me(self, request):
-        """
-        🚀 PERFORMANCE SEAL:
-        - GET: Lightweight data package and optimized DB query (Fast).
-        - PATCH: Background AI analysis and updated profile (Safe).
-        """
+        """Read the dashboard without unused skill rows; keep writes atomic."""
         try:
-            # 1. DB Query Optimization: Fetch all relationships at once (N+1 Fix)
-            queryset = Researcher.objects.select_related('department').prefetch_related(
-                'researcher_skills__skill',
-                'notifications'
-            )
-            researcher = queryset.get(user=request.user)
-
-            # 🏁 PATCH CASE: Update data and trigger AI
             if request.method == 'PATCH':
-                old_bio = researcher.bio
-                serializer = ResearcherSerializer(researcher, data=request.data, partial=True, context={'request': request})
-                serializer.is_valid(raise_exception=True)
-                instance = serializer.save()
+                with transaction.atomic():
+                    researcher = Researcher.objects.select_related('department').get(user=request.user)
+                    old_bio = researcher.bio
+                    serializer = ResearcherSerializer(researcher, data=request.data, partial=True, context={'request': request})
+                    serializer.is_valid(raise_exception=True)
+                    instance = serializer.save()
+                    self._trigger_ai_analysis(instance, old_bio, serializer.validated_data)
+                    instance.refresh_from_db()
+                    return Response(ResearcherSerializer(instance, context={'request': request}).data)
 
-                self._trigger_ai_analysis(instance, old_bio, serializer.validated_data)
-
-                instance.refresh_from_db()
-                return Response(ResearcherSerializer(instance, context={'request': request}).data)
-
-            # 🏁 GET CASE: Return only the lightweight package for dashboard speed
-            # The 5s wait in edited-image.png drops to milliseconds here.
+            researcher = Researcher.objects.select_related('department').get(user=request.user)
             return Response(ResearcherMeSerializer(researcher).data)
 
         except Researcher.DoesNotExist:

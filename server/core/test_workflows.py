@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
-from core.models import CollaborationRequest, Notification, Project, ProjectResearcher, Researcher
+from core.models import AnalysisJob, CollaborationRequest, Notification, Project, ProjectResearcher, Researcher
 from core.serializers import ResearcherMeSerializer
 
 
@@ -21,6 +21,26 @@ class ReleaseHealthTests(TestCase):
         with patch.dict('os.environ', {'RENDER_GIT_COMMIT': 'invalid revision'}):
             response = self.client.get('/health/')
         self.assertNotIn('X-ResearchOS-Revision', response)
+
+
+class DashboardReadBudgetTests(TestCase):
+    def test_dashboard_read_has_a_bounded_query_budget_and_preserves_private_data(self):
+        me = Researcher.objects.create(user=User.objects.create_user(username='read-budget'), full_name='Demo Lead', email='lead-budget@example.invalid', skills={'Python': 70})
+        other = Researcher.objects.create(user=User.objects.create_user(username='other-budget'), full_name='Other Researcher', email='other-budget@example.invalid', skills={'Python': 90})
+        Notification.objects.create(recipient=me, title='My notification', message='For me')
+        Notification.objects.create(recipient=other, title='Private foreign notification', message='For someone else')
+        AnalysisJob.objects.create(researcher=me, fingerprint='budget-test', status='completed')
+        client = APIClient()
+        client.force_authenticate(me.user)
+        with CaptureQueriesContext(connection) as queries:
+            response = client.get('/api/researchers/me/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['skills'], {'Python': 70})
+        self.assertEqual(response.data['analysis_status'], 'completed')
+        self.assertEqual(response.data['notif_count'], 1)
+        self.assertEqual([n['title'] for n in response.data['notifications']], ['My notification'])
+        # A remote database pays a network round trip per query, even for seven profiles.
+        self.assertLessEqual(len(queries), 7)
 
 
 class ParticipantWorkflowTests(TestCase):

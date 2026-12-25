@@ -12,6 +12,16 @@ Website: **https://www.reserchos.com.tr**
 - Both profiles have genuine AI-generated skills and embeddings. Start with empty project, invitation, and conversation lists.
 - Sign in a few minutes early. The free Render service may take longer to answer after a period of inactivity.
 
+## Five-minute presentation preparation
+
+1. Open https://real-assistans-for-academy.onrender.com/health/ once and wait for `status: ok`. This wakes an idle service; it is not a guarantee of database or AI availability.
+2. Sign in to Daniel and Emma in separate browser sessions. Open both dashboards and confirm their skills and **AI Index Ready** status. Keep both windows open.
+3. Keep the English project and message text below ready to copy. Avoid changing biographies immediately before the presentation: profile analysis makes separate AI requests and can take longer than project matching.
+4. Open Daniel's Projects and Users pages once. Check that the directory finds Emma. Do not create the presentation project until the live demonstration.
+5. After creating the project, open **ADD PARTICIPANT (AI)** and keep the panel open. While it says **Analyzing project requirements**, explain the research question. Matches appear automatically when the real job finishes; no repeated clicking or manual reload is needed.
+
+An external AI provider or sleeping free service can still respond slowly. If an analysis fails, show the error honestly and continue with the already prepared profiles and messaging. Recorded rehearsal screenshots can be shown as recorded evidence, not described as a live result.
+
 ## 1. Introduce the problem — 30 seconds
 
 “Researchers need to find collaborators whose skills match a project and manage the invitation process. I will describe a project, inspect an AI-recommended researcher, discuss the research, and build a team after the invitation is accepted.”
@@ -70,7 +80,7 @@ Click **START OPERATION**, then open the project card.
 
 Click **ADD PARTICIPANT (AI)** to open **Project AI Matching**.
 
-If the project analysis is still pending, close the panel, wait a few seconds, and open it again. The analysis runs through the real AI service. If it takes longer than a minute, show the profiles while waiting; do not describe an unsuccessful analysis as successful.
+If the project analysis is still pending, leave the panel open. It shows **Analyzing project requirements** and automatically displays the recommendations when ready. The analysis runs through the real AI service. If it takes longer than a minute, show the profiles while waiting; do not describe an unsuccessful analysis as successful.
 
 Show **Demo Emma Carter** and her calculated match score. The score is a ranking measure, not a probability of success. Click the **View Profile** icon on Emma's row.
 
