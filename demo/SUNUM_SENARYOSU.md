@@ -134,4 +134,4 @@ Daniel and Emma are fictional presentation researchers. Their AI analyses and th
 - AI analysis depends on the external provider. The department catalog currently contains two demo departments.
 - Repeat the workflow with a new project title such as `Smart Greenhouse - Presentation 2`; do not reset user accounts or unrelated projects.
 
-Previous test evidence: [DEMO_TEST_SONUCU.md](DEMO_TEST_SONUCU.md). WebSocket verification: [WEBSOCKET_REPORT.md](../qa/WEBSOCKET_REPORT.md).
+English demo verification: [ENGLISH_DEMO_VERIFICATION.md](ENGLISH_DEMO_VERIFICATION.md). Current load measurements: [CURRENT_PERFORMANCE_REPORT.md](../qa/CURRENT_PERFORMANCE_REPORT.md). Earlier test history remains in [DEMO_TEST_SONUCU.md](DEMO_TEST_SONUCU.md).
