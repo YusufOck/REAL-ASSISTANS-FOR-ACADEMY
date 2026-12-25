@@ -71,6 +71,16 @@ const path = require('node:path');
     await lead.page.getByPlaceholder('Filter by name...').fill(memberMe.full_name);
     await lead.page.getByText(memberMe.full_name, {exact: true}).first().waitFor();
     pass('Researcher directory finds the second account');
+    if (scenario.verify_empty_chat) {
+      await lead.page.goto(ui + '/researcher/' + memberMe.researcher_id);
+      await lead.page.getByRole('button', {name: 'Message', exact: true}).click();
+      await lead.page.waitForURL('**/messages?peer=*');
+      await lead.page.getByLabel('Connection status').filter({hasText: 'Live'}).waitFor();
+      await lead.page.getByRole('log', {name: 'Message history'}).getByText('No messages yet. Start the conversation.', {exact: true}).waitFor();
+      await lead.page.getByRole('link', {name: memberMe.full_name, exact: true}).waitFor();
+      await lead.page.screenshot({path: path.join(output, '00-english-chat-ready.png'), fullPage: true});
+      pass('English candidate profile opens an empty live private conversation without sending rehearsal messages');
+    }
     await lead.page.goto(ui + '/projects');
     await lead.page.getByRole('button', {name: /START NEW PROJECT/}).click();
     await lead.page.getByPlaceholder('Project Name (e.g., Quantum AI Lab)').fill(scenario.title);

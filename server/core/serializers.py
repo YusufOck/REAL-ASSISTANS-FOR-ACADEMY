@@ -137,9 +137,9 @@ class ResearcherMeSerializer(serializers.ModelSerializer):
                 'rejection_note': req.response_message if req else '',
                 'response_message': req.response_message if req else '',
                 'created_at': n.created_at.isoformat(),
-                'sender_name': person.full_name if person else "Sistem",
+                'sender_name': person.full_name if person else "System",
                 'sender_title': person.title if person else '',
-                'project_name': req.project.title if req else "Genel",
+                'project_name': req.project.title if req else "General",
                 'status': req.status if req else 'completed',
                 # 🚀 MÜHÜR: Bionun modalda görünmesi için buraya ekledik
                 'sender_bio': person.bio if person and person.bio else "Biography not provided.",

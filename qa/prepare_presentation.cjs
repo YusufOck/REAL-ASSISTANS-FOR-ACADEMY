@@ -31,7 +31,7 @@ const crypto = require('node:crypto');
     assert.equal(state.dataset, 'presentation-greenhouse-v1');
   } else {
     const suffix = crypto.randomBytes(3).toString('hex');
-    state = {dataset: 'presentation-greenhouse-v1', created_at: new Date().toISOString(), accounts: scenario.profiles.map((profile, i) => ({...profile, email: `sunum.${i === 0 ? 'deniz' : 'ece'}.${suffix}@researchos.example`, password: crypto.randomBytes(18).toString('base64url'), role: 'student', is_staff: false}))};
+    state = {dataset: 'presentation-greenhouse-v1', created_at: new Date().toISOString(), accounts: scenario.profiles.map((profile, i) => ({...profile, email: `demo.${i === 0 ? 'daniel' : 'emma'}.${suffix}@researchos.example`, password: crypto.randomBytes(18).toString('base64url'), role: 'student', is_staff: false}))};
     save();
   }
   const report = {started_at: new Date().toISOString(), checks: [], accounts: []};

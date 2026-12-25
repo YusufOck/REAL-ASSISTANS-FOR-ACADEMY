@@ -1,46 +1,59 @@
-# ResearchOS — hocaya canlı demo
+# ResearchOS — Live Presentation Guide
 
-Site: **https://www.reserchos.com.tr**
+Website: **https://www.reserchos.com.tr**
 
-Amaç: bir araştırma projesi için uygun çalışma arkadaşını bulmak, profilini incelemek, mesajlı davet göndermek ve onay sonrasında ekip oluşturmak. Konu, sensör verilerinden sulama ihtiyacı tahmini yapan **Akıllı Sera** araştırmasıdır. Bu demo ekip kurma sürecini gösterir; çalışan bir sera donanımı veya eğitilmiş sulama modeli sunmaz.
+**Goal:** create a research project, discover a suitable researcher, discuss the work, send an invitation, and form a team after acceptance. The example is a **Smart Greenhouse** research project. This demonstration covers collaboration management; it does not claim that greenhouse hardware or a trained irrigation model has been deployed.
 
-## Sunumdan önce
+## Before the presentation
 
-- Normal Chrome penceresinde **Sunum Deniz Yılmaz**, gizli pencerede **Sunum Ece Kaya** hesabını aç. İki normal sekme aynı oturumu paylaşır; iki ayrı pencere türü kullan.
-- Yeni sürümü almak için sunumdan önce siteyi bir kez yenile. **Messages** başlığındaki **Live**, özel mesaj bağlantısının kurulduğunu gösterir; açılışta birkaç saniye sürebilir.
-- Giriş bilgileri, bu çalışma ortamındaki özel **`/workspace/.academy/SUNUM_HESAPLARI.md`** dosyasındadır. Parolalar bu depoda tutulmaz. Dosyayı kendine kaydet; hocaya ekran paylaşırken kapat.
-- Deniz proje yürütücüsü olacak; Ece veri analizi ve makine öğrenmesi araştırmacısı. İkisi de normal kullanıcıdır; proje oluşturmak için yönetici hesabı gerekmiyor.
-- İki profilin biyografisi ve gerçek AI analizi hazırlanmıştır. Sunuma proje, davet veya üyelik işlemi yapılmamış temiz başlangıçla girilir.
-- Sunumdan 5 dakika önce iki hesapla giriş yapıp dashboard'u aç. Ücretsiz Render uykuya geçmişse ilk yanıt uzayabilir. Bu ısınma adımı, sunum sırasında ilk isteği bekleme ihtimalini azaltır.
+- Open **Demo Daniel Miller** in a normal browser window and **Demo Emma Carter** in an incognito window. Two ordinary tabs share the same login session.
+- Login details are in the private file **`/workspace/.academy/SUNUM_HESAPLARI.md`**. Keep this file closed while sharing your screen. Existing email addresses and passwords are unchanged; display names and profile content are in English.
+- Reload the website once to load the latest version. On the Messages page, **Live** confirms that the WebSocket connection is ready. Initial connection may take a few seconds.
+- Both profiles have genuine AI-generated skills and embeddings. Start with empty project, invitation, and conversation lists.
+- Sign in a few minutes early. The free Render service may take longer to answer after a period of inactivity.
 
-## 1. Problemi anlat — 30 saniye
+## 1. Introduce the problem — 30 seconds
 
-“Araştırma projesi başlatan birinin, uygun uzmanlığa sahip kişileri bulması ve işbirliğini yönetmesi gerekiyor. ResearchOS'ta proje ihtiyacını tanımlayıp önerilen araştırmacıyı inceleyecek, mesajla davet edecek ve kabul edilince ekibe ekleyeceğiz.”
+“Researchers need to find collaborators whose skills match a project and manage the invitation process. I will describe a project, inspect an AI-recommended researcher, discuss the research, and build a team after the invitation is accepted.”
 
-## 2. İki araştırmacıyı göster — 1 dakika
+## 2. Show the profiles — 1 minute
 
-Deniz hesabında **Settings / Profile** ekranını aç: https://www.reserchos.com.tr/profile
+In Daniel's window, open **Settings / Profile**: https://www.reserchos.com.tr/profile . Show his biography and **AI Index Ready** status.
 
-Biyografisini ve **AI Index Ready** bilgisini göster. Ardından araştırmacı listesine git: https://www.reserchos.com.tr/users . Arama kutusuna **Sunum Ece Kaya** yaz; profilini açıp uzmanlıklarını göster.
+Open **Users**: https://www.reserchos.com.tr/users . Search for **Demo Emma Carter**, open her profile, and show her skills.
 
-Anlatım: “Deniz araştırma tasarımına ve sensör entegrasyonuna odaklanıyor. Ece Python, Pandas ve makine öğrenmesiyle sensör verilerini işleyebiliyor. Sistem, profil metinlerini analiz ederek uzmanlık ve anlamsal benzerlik bilgisi kullanıyor.”
+“Daniel coordinates research design and sensor integration. Emma specializes in Python, Pandas, machine learning, and sensor data analysis. The system analyzes biographies to extract skills and compare research interests.”
 
-## 3. Projeyi oluştur — 1 dakika
+## 3. Demonstrate private messaging — 1 minute
 
-Bu adımdan önce bağımsız sohbeti de gösterebilirsin: Deniz hesabında Ece'nin profilini aç → **Message**. `Merhaba Ece, akıllı sera araştırmam için seninle görüşmek istiyorum.` yazıp **Send message** düğmesine bas. Ece hesabında **Messages** menüsüne gir, Deniz'in konuşmasını aç ve `Merhaba Deniz, sensör verisi analizi ve tahmin modeli konusunda katkı sunabilirim.` cevabını gönder. Deniz'in açık sohbetine cevap sayfa yenilenmeden gelir; Ece mesajı açınca **Read** bilgisi görünür. Bu sohbetin proje veya davet oluşturulmasına bağlı olmadığını belirt.
+On Emma's profile in Daniel's window, click **Message**. Send:
 
-Deniz hesabında https://www.reserchos.com.tr/projects → **START NEW PROJECT**.
+```text
+Hi Emma, I would like to discuss a smart greenhouse research project with you.
+```
+
+In Emma's window, open **Messages**, select Daniel's conversation, and reply:
+
+```text
+Hi Daniel, I can contribute sensor data analysis and irrigation prediction modeling.
+```
+
+Show the reply arriving in Daniel's open conversation without reloading. Show **Read** after Emma opens the message. Explain that this conversation works independently of projects and invitations.
+
+## 4. Create the project — 1 minute
+
+In Daniel's window, open https://www.reserchos.com.tr/projects and click **START NEW PROJECT**.
 
 **Project Name:**
 
 ```text
-Akıllı Sera - Su Tasarrufu ve Sulama Tahmini
+Smart Greenhouse - Water Savings and Irrigation Prediction
 ```
 
 **Project Topic / Summary:**
 
 ```text
-Sera sensörlerinden gelen nem ve sıcaklık verilerini kullanarak sulama ihtiyacını tahmin eden akademik araştırma projesi. Hedef, ölçülebilir su tasarrufu ve tekrar üretilebilir bir veri analizi süreci geliştirmek.
+An academic research project that uses greenhouse soil moisture and temperature sensor data to predict irrigation needs. The goal is to evaluate measurable water savings through a reproducible data analysis workflow.
 ```
 
 **Technical Requirements:**
@@ -51,73 +64,74 @@ Python, Machine Learning, Pandas, Sensor Data Analysis, Environmental Monitoring
 
 **Estimated Budget ($):** `1500`
 
-**START OPERATION** düğmesine bas. Oluşan proje kartını aç.
+Click **START OPERATION**, then open the project card.
 
-## 4. Gerçek AI önerisini göster — 1 dakika
+## 5. Show the AI recommendation — 1 minute
 
-Proje detayında **ADD PARTICIPANT (AI)** → **Project AI Matching** panelini aç.
+Click **ADD PARTICIPANT (AI)** to open **Project AI Matching**.
 
-“Project analysis is not ready yet” mesajı varsa paneli kapat, birkaç saniye bekle ve yeniden aç. Proje analizi arka planda gerçek model çağrısıyla tamamlanır; oluşma anında hazır olmak zorunda değildir. Sayfa analiz sırasında otomatik olarak yeni durumu alır. Bir dakikayı aşarsa sunumu bekletmeden dashboard/profil bölümünü gösterip yeniden dene; hata varsa başarılı analiz olmuş gibi anlatma.
+If the project analysis is still pending, close the panel, wait a few seconds, and open it again. The analysis runs through the real AI service. If it takes longer than a minute, show the profiles while waiting; do not describe an unsuccessful analysis as successful.
 
-**Sunum Ece Kaya** adayını ve yanında çıkan uyum puanını göster. Puan sıralama ölçüsüdür; başarı olasılığı değildir ve değişebilir. Ece'nin satırındaki **kişi/arama ikonuna (View Profile)** bas.
+Show **Demo Emma Carter** and her calculated match score. The score is a ranking measure, not a probability of success. Click the **View Profile** icon on Emma's row.
 
-Anlatım: “Öneri, bu projenin ihtiyaçlarına göre hesaplanıyor. Ece'nin Python ve sensör verisi analizi deneyimini profilinde de inceleyebiliyorum.”
+“The recommendation is specific to this project's requirements. I can inspect the researcher's profile before deciding whether to invite them.”
 
-## 5. Davet mesajını gönder — 1 dakika
+## 6. Send the invitation — 1 minute
 
-Ece'nin profilinde **Invite Peer** düğmesine bas. Az önce oluşturduğun Akıllı Sera projesini seç. Mesaj kutusuna şunu yaz:
-
-```text
-Merhaba Ece, Python ve makine öğrenmesi deneyimin akıllı sera projemizle uyumlu. Sensör verilerinin analizi ve sulama tahmin modelini geliştirmek için ekibimize katılır mısın?
-```
-
-**Launch Operation** düğmesine bas.
-
-## 6. Ece olarak daveti cevapla — 1 dakika
-
-Gizli penceredeki Ece hesabına geç: https://www.reserchos.com.tr/dashboard . Sağ üstteki **bildirim zilini** aç. Akıllı Sera projesinin davetine tıkla. Sayfayı yenilemen gerekmez; açık WebSocket bağlantısı bildirimi otomatik getirir. Pencereye geri dönünce bağlantı ve durum yeniden kontrol edilir. Bağlantı kesilirse 8 saniyelik yedek kontrol devreye girer.
-
-**Researcher Review** ekranında Deniz'in mesajını göster. Cevap kutusuna şunu yaz:
+On Emma's profile, click **Invite Peer**. Select the Smart Greenhouse project and enter:
 
 ```text
-Merhaba Deniz, davetini kabul ediyorum. Python ve Pandas ile sensör verilerini temizleme ve sulama tahmin modelini geliştirme görevini üstlenebilirim.
+Hi Emma, your Python and machine learning experience matches our Smart Greenhouse project. Would you join the team to analyze sensor data and develop an irrigation prediction model?
 ```
 
-**ACCEPT** düğmesine bas. Ece'nin Projects sayfasına gidip artık projeyi görebildiğini göster.
+Click **Launch Operation**.
 
-## 7. Sonucu Deniz olarak göster — 1 dakika
+## 7. Accept as Emma — 1 minute
 
-Normal pencereye dön. Deniz'in dashboard'unda bildirim zilini aç ve otomatik gelen kabul bildirimine bas. **Request Summary → Response Message** bölümünde Ece'nin yazdığı cevabı göster.
+Switch to Emma's window and open https://www.reserchos.com.tr/dashboard . Open the notification bell and select the Smart Greenhouse invitation. Notifications arrive through the live connection without manually reloading the page.
 
-Sonra **Projects → Akıllı Sera** detayını aç. Ece'nin ekip listesine eklendiğini göster. **ACTIVE** düğmesine basarak projeyi aktif aşamaya geçir.
+In **Researcher Review**, show Daniel's invitation. Enter:
 
-Anlatım: “Davet kabul edilince araştırmacı projeye eklendi ve proje erişimi kazandı. Yürütücü ekip üyelerini ve proje aşamasını yönetebiliyor.”
+```text
+Hi Daniel, I accept your invitation. I can take responsibility for cleaning the sensor data with Python and Pandas and developing the irrigation prediction model.
+```
 
-## 8. İsteğe bağlı ek kontroller — 1 dakika
+Click **ACCEPT**. Open Emma's Projects page to show that she now has access to the project.
 
-- Üye çıkarma: Deniz'in proje detayında Ece'nin yanındaki kaldırma düğmesine bas. Ece'nin Projects sayfasını yenile; proje erişimi sona erer. Araştırmacı hesabı ve profili silinmez. **Bu adımı en sona bırak**, çünkü sunumun kurduğun ekip görüntüsünü kaldırır.
-- Bildirim silme: bildirim listesindeki ilgili satırın çöp kutusu düğmesine bas. Yalnız o hesaba ait bildirim silinir.
-- Profil/listeme: Ece'yi araştırmacı listesinde tekrar bul; ekipten çıkarılmasının kullanıcı hesabını silmediğini göster.
+## 8. Show the result as Daniel — 1 minute
 
-## Kayıt işlemini de göstermek istersen
+Return to Daniel's dashboard. Open the acceptance notification. In **Request Summary → Response Message**, show Emma's reply.
 
-Hazır hesapların kurulumu, gerçek **Register** ekranında test edilmiştir. Sunumda ayrıca yeni kayıt göstermek istersen https://www.reserchos.com.tr/register üzerinden daha önce kullanılmamış bir e-posta, ad, **Demo Robotics** bölümü, parola ve tekrarını girip **SEAL & ONBOARD** düğmesine bas. Aynı e-postayı yeniden kullanma.
+Open **Projects → Smart Greenhouse** and show Emma in the team. Click **ACTIVE** to change the project phase.
 
-Yeni hesaba giriş yaptıktan sonra **Settings / Profile** bölümünden unvan ve araştırma biyografisini doldur, **Seal & Sync Profile** ile kaydet. Profil AI analizi bitmeden o hesabın öneri listesinde görünmesini bekleme. Hazır Deniz/Ece hesaplarının biyografi örnekleri [sunum-senaryosu.json](sunum-senaryosu.json) içindedir. En kısa sunum için hazır iki hesabı kullan; yeni kayıt gösterimini ayrı bir bölüm olarak ekle.
+“Acceptance creates the membership and grants project access. The project lead can manage the team and the project phase.”
 
-## Sunumda açıkça belirtilmesi gereken sınırlar
+## 9. Optional checks — 1 minute
 
-- **Messages** ekranı projeden bağımsız özel sohbet sunar; davet mesajı ve kabul/ret cevabı ayrıca korunur. **Live** bağlantısında yeni mesajlar WebSocket üzerinden gelir. Ağ ve veritabanı gecikmesi olabilir; canlı provada yaklaşık 2.3 saniye ölçüldü.
-- Bağlantı kesilirse mesajlar için 5, bildirimler için 8 saniyelik yedek kontrol kullanılır. Sekme gizliyken veya offline iken bağlantı durur, geri dönünce yeniden kurulur. Tarayıcı tamamen kapalıyken push bildirimi yoktur. WebSocket bağlıyken de 60 saniyelik durum uzlaştırması korunur.
-- Yeni proje ve profil analizleri dış AI servisine bağlıdır. Hazır profiller bu beklemeyi azaltır; yeni proje analizi için kısa süre gerekebilir.
-- Bölüm listesi şu anda iki demo bölümünden oluşur; tam üniversite bölüm kataloğu değildir.
+- **Remove a member:** in Daniel's project details, remove Emma. Refresh Emma's Projects page and show that access has ended. Her researcher account and profile still exist. Leave this until the end because it removes the team you just demonstrated.
+- **Delete a notification:** use the notification row's delete button. Only that account's notification is removed.
+- **Find the researcher again:** show that removing someone from a project does not delete their account.
 
-## Hocaya teknik açıklama için kısa not
+## Optional registration demonstration
 
-Profil biyografilerinden yetenek çıkarımı ve metinlerin sayısal temsili gerçek Gemini çağrılarıyla üretilir. Proje aday sıralaması hibrittir: **anlamsal benzerlik %50, gereksinimlerdeki yetenek eşleşmesi %40, aynı bölüm %10** ağırlıkla hesaplanır. Proje yürütücüsü ve mevcut üyeler aday listesinden çıkarılır. Bu nedenle puan, modelin verdiği bir başarı garantisi değildir.
+The prepared accounts were created and tested through the real registration UI. To demonstrate another registration, use an unused email at https://www.reserchos.com.tr/register . Enter a name, select **Demo Robotics**, set and confirm a password, and click **SEAL & ONBOARD**.
 
-Davet, karşı taraf kabul edene kadar bekleyen bir istektir. Kabul işlemi üyeliği oluşturur; projeye erişim bu üyelikle açılır. Yürütücünün üyeyi çıkarması erişimi kaldırır. Deniz ve Ece kurgusal demo kişileridir; profillerinin AI çıktıları ve sunum sırasında oluşan davet/üyelik kayıtları gerçek çalışan sistemden gelir.
+After signing in, use **Settings / Profile** to save an English professional title and research biography with **Seal & Sync Profile**. Wait for genuine AI analysis before expecting that account to appear in AI recommendations. Biography examples are in [sunum-senaryosu.json](sunum-senaryosu.json). For the shortest presentation, use the two prepared accounts.
 
-Sunumu tekrar etmek istersen yeni projenin adına `- Sunum 2` gibi bir ek koy. Aynı iki hesapla yeni projede yeni bir davet akışı başlatabilirsin. Mevcut kullanıcıları veya başka projeleri silmen gerekmez.
+## Technical explanation
 
-Test kanıtı ve hazır bırakılan başlangıç durumu: [DEMO_TEST_SONUCU.md](DEMO_TEST_SONUCU.md).
+Gemini extracts skills from biographies and generates text embeddings. Project ranking combines **semantic similarity (50%), required-skill overlap (40%), and shared department (10%)**. The project lead and existing members are excluded from project recommendations.
+
+Messages are persisted through the authenticated HTTP API. After the database transaction commits, Django Channels and a shared Redis layer deliver the event through WebSocket to the relevant users. The recipient's acceptance creates project membership. Removing membership closes access to that project's private data.
+
+Daniel and Emma are fictional presentation researchers. Their AI analyses and the messages, requests, and memberships created during the presentation are real application results.
+
+## Scope and practical limits
+
+- **Live** indicates WebSocket delivery. Network and database latency still apply; a previous live acceptance run measured about 2.3 seconds from clicking Send to receipt.
+- If WebSocket disconnects, HTTP checks resume at approximately 5 seconds for messages and 8 seconds for notifications. A 60-second reconciliation remains active while connected. Hidden or offline tabs reconnect when active again.
+- Browser-closed push notifications, attachments, and group chat are outside this demo.
+- AI analysis depends on the external provider. The department catalog currently contains two demo departments.
+- Repeat the workflow with a new project title such as `Smart Greenhouse - Presentation 2`; do not reset user accounts or unrelated projects.
+
+Previous test evidence: [DEMO_TEST_SONUCU.md](DEMO_TEST_SONUCU.md). WebSocket verification: [WEBSOCKET_REPORT.md](../qa/WEBSOCKET_REPORT.md).

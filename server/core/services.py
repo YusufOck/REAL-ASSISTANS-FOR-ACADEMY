@@ -128,7 +128,7 @@ def get_collaboration_suggestions(base_researcher_id: int, limit: int = 5):
                 puan = cand_skills.get(skill, 0)
                 if puan > 75:
                     comp_score += (puan / 100.0)
-                    found_reasons.append(f"{skill} Uzmanı ({puan} Puan)")
+                    found_reasons.append(f"{skill} specialist ({puan}/100)")
 
             # --- SEMANTİK UYUM %30 ---
             semantic_score = calculate_cosine_similarity(base_user.embedding, cand.embedding) if base_user.embedding_model and base_user.embedding_model == cand.embedding_model else 0.0
@@ -229,9 +229,9 @@ def get_project_specific_suggestions(project_id, exclude_id=None, limit=5):
                     "score": final_score,
                     "match_score": final_score, # UI uyumluluğu için eklendi
                     "match_reasons": [
-                        "Yüksek Teknik Uyumluluk" if norm_vector > 0.7 else None,
-                        f"{skill_overlap} Kritik Yetenek Eşleşmesi" if skill_overlap > 0 else None,
-                        "Alan Uzmanlığı Benzerliği" if dept_bonus > 0 else None
+                        "Strong technical compatibility" if norm_vector > 0.7 else None,
+                        f"{skill_overlap} matching required skills" if skill_overlap > 0 else None,
+                        "Shared academic department" if dept_bonus > 0 else None
                     ]
                 })
 

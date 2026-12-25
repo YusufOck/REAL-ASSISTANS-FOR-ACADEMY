@@ -1,5 +1,15 @@
 # ResearchOS kurtarma kontrol noktası
 
+## Yeni aktif görev — İngilizce sunum ve güncel performans doğrulaması
+
+- Kullanıcı güncel performans testlerini sordu ve hocası Türkçe bilmediği için demo kişilerinin her şeyinin İngilizce olmasını istedi. Eski sonuçları yeni WebSocket kapasite sonucu diye sunma.
+- Güncel ASGI b9ae495 üzerinde HTTP yük testi tamamlandı: `.academy/current-asgi-http-load.json`, **84 GET/0 hata**, 1/2/4/8 istemci, 8 istemci p95 **2.883 sn**. Aynı 4 yeni HTTP istek/sn tavanı korundu. Önceki gthread p95 2.942 sn ile benzer; evrensel hız artışı iddia etme.
+- `qa/websocket_load.py` tamamlandı: **2/5/10/20 bağlantı, 12 mesaj, 111/111 frame, 0 çift teslim/0 kaydedilen hata**, toplam 117.6 sn ve 30 sn son bekleme. 20 bağlantı p95 **2.513 sn**, en yüksek 2.520 sn. Kanıt `.academy/current-websocket-load.json` ve `.log`; yalnız eski kontrollü iki hesapta performance mesajları kaldı. Profiller/AI işleri yalnız bu test bittikten sonra değiştirildi. Bu kısa kontrollü testtir, 24 saat dayanıklılık veya azami kapasite kanıtı değildir.
+- `demo/sunum-senaryosu.json` ve `demo/SUNUM_SENARYOSU.md` İngilizceye çevrildi. Canlı görünen adlar **Demo Daniel Miller (ID 6)** ve **Demo Emma Carter (ID 7)** olarak güncellendi; unvanlar/biyografiler İngilizce, gerçek AI işleri completed ve 768 embedding doğrulandı. `.academy/english-demo-profile-report.json` kanıt. Özel `.academy/presentation-demo-accounts.json` ve `SUNUM_HESAPLARI.md` İngilizce güncellendi; **giriş e-posta/parolaları aynen korundu**. Tekrar hesap veya parola üretme.
+- Öneri açıklamalarındaki Türkçe sabitler `server/core/services.py` içinde, bildirim System/General fallback'leri serializer içinde İngilizce yapıldı; henüz commit/deploy yok. Sonra ilgili testleri/yayını doğrula, aynı iki hesapla İngilizce sunum provasını koş ve yalnız bu provanın proje/bildirimlerini temizle. Demo hesaplarında 0 sohbet/proje/bildirim başlangıcını koru.
+- Sıradaki iş: bu çeviri/rapor değişikliklerini commit/push et; hedef backend sürümünü health ile doğrula; `qa/presentation_workflow.cjs` iki sunum hesabıyla `demo/sunum-senaryosu.json` kullanılarak gerçek domain üzerinde çalıştırılmalı. Yeni `verify_empty_chat` denetimi Message → Live → boş geçmişi kontrol eder ama sunum hesaplarında prova chat mesajı oluşturmaz. Sonra proje/AI/öneri/davet/kabul/üyelik/çıkarma/bildirim silme ve otomatik proje temizliği çalışır (13 kontrol beklenir). Son salt okunur kontrolde 6/7'nin 0 proje/0 sohbet/0 bildirimini doğrula, İngilizce kanıt ve performans raporlarını teslim et.
+- Rehber İngilizce; kimlikler/gerçek kullanıcılar/projeler 1/2 ve eski public şemaya dokunma. Sonuçları English demo/performance raporlarına kaydet, checkpoint'i tamamla ve yayımla.
+
 ## Güncel devam noktası — WebSocket ve canlı veritabanı bağlantısı düzeltildi
 
 - Kullanıcının son talebi yarım kalan WebSocket kurulumunu ve canlı sorunları çözmekti. **Tamamlandı:** Render ASGI sürümü **b9ae49581f0f3e6968eac265bf08f049fd8541a3** sağlık kontrolü HTTP 200 ile, Vercel arayüzü ve `/api/realtime/` enabled=true ile doğrulandı. main ve recovery dalı yayımlandı. Yeni DB migration gerekmedi; 0028 zaten uygulanmıştı.

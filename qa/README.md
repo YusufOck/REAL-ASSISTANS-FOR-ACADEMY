@@ -2,6 +2,8 @@
 
 Son tamamlanan çalışma: [QA_REPORT.md](QA_REPORT.md). Sayısal özet: [results-summary.json](results-summary.json).
 
+Güncel ASGI/WebSocket performans ölçümü: [CURRENT_PERFORMANCE_REPORT.md](CURRENT_PERFORMANCE_REPORT.md). 25 Aralık koşusunda HTTP 84/0 hata; WebSocket 2/5/10/20 bağlantıda 111/111 frame, 0 çift teslim/0 kaydedilen hata. Bu kısa kontrollü testtir; azami kapasite veya uzun süreli dayanıklılık garantisi değildir. `websocket_load.py` en çok 20 bağlantı ve 12 kalıcı mesajla sınırlıdır; yalnız eski kontrollü demo hesapları kullanır, sunum hesaplarını değiştirmez.
+
 Canlı hedef: `https://www.reserchos.com.tr` (UI), `https://real-assistans-for-academy.onrender.com` (API).
 
 - `live_functional_audit.py`: dört mevcut demo hesapla proje oluşturma, gerçek AI işi, aday önerileri, davet/katılım mesajı, kabul/ret/idempotence, üyelik, bildirim okuma/silme ve erişim kontrolleri. Yalnız kendi QA proje/bildirimlerini temizler; parola/token rapora yazılmaz. Canlı yazma için açık `--allow-live-writes` bayrağı gerekir.
